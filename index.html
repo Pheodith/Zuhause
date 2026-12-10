@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16324f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zuhause">
+<title>Unser Zuhause</title>
+<meta name="claude:search" content="Gemeinsame Haushalts-App für zwei Personen mit wiederkehrenden Putz- und Haushaltsroutinen zum Abhaken, Einkaufsliste, Kalender und To-do-Liste. Weiß-blaues, mobiles Design mit Korallen-Akzent und Jahresübersicht pro Routine. Ähnlich einem Haushaltsplaner oder Familien-Organizer.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --navy:#16324f; --navy-2:#24486f; --blue:#2563a6; --blue-2:#4a8fd6; --sky:#e8f1fb; --sky-2:#d4e5f8;
+  --bg:#f5f8fc; --card:#ffffff; --line:#dfe8f2; --text:#1b2a3a; --muted:#6b7f95;
+  --coral:#f07a5a; --coral-soft:#fde3da; --sun:#f5b84b; --sun-soft:#fdf0d6; --ok:#2f9e7a;
+  --pa:#f07a5a; --pb:#2a9d8f;
+  --r:14px; --shadow:0 1px 2px rgba(22,50,79,.06),0 4px 14px rgba(22,50,79,.06);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{min-height:100vh;display:flex;flex-direction:column}
+header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px;flex:1;display:flex;align-items:center;gap:8px}
+header.top h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 3px rgba(240,122,90,.25)}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:0;color:#fff;white-space:nowrap}
+.pill.err{background:#b8473a}
+.pill.warn{background:#b8862a}
+.iconbtn{background:rgba(255,255,255,.12);border:0;color:#fff;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px}
+.me{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;border:2px solid rgba(255,255,255,.7)}
+main{flex:1;width:100%;max-width:820px;margin:0 auto;padding:16px 14px calc(90px + var(--safe-b))}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--safe-b))}
+nav.tabs button{flex:1;border:0;background:none;padding:6px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--muted)}
+nav.tabs button .ic{font-size:20px;line-height:1}
+nav.tabs button.on{color:var(--blue);background:var(--sky)}
+nav.tabs .badge{position:absolute;margin-left:22px;margin-top:-4px;background:var(--coral);color:#fff;font-size:10px;border-radius:999px;padding:0 5px;min-width:16px;text-align:center}
+@media(min-width:900px){
+  .app{flex-direction:row;flex-wrap:wrap}
+  header.top{width:100%}
+  nav.tabs{position:sticky;top:56px;bottom:auto;flex-direction:column;width:200px;height:calc(100vh - 56px);border-top:0;border-right:1px solid var(--line);padding:16px 10px;gap:4px;align-self:flex-start}
+  nav.tabs button{flex:none;flex-direction:row;gap:10px;font-size:14.5px;padding:10px 12px;justify-content:flex-start}
+  nav.tabs .badge{position:static;margin:0 0 0 auto}
+  main{padding-bottom:40px}
+}
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:22px 4px 8px;display:flex;align-items:center;gap:8px}
+h2.sec .count{background:var(--sky);color:var(--blue);border-radius:999px;padding:1px 8px;font-size:11.5px;letter-spacing:0}
+h2.sec .sp{flex:1}
+h2.sec button{border:0;background:none;color:var(--blue);font-size:13px;text-transform:none;letter-spacing:0;padding:2px 4px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line);min-height:52px}
+.row:last-child{border-bottom:0}
+.row .main{flex:1;min-width:0}
+.row .title{font-weight:560;overflow-wrap:anywhere}
+.row .sub{font-size:12.5px;color:var(--muted);margin-top:1px}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.meta .sub{margin:0}
+.meta .chip{padding:2px 9px;font-size:11.5px}
+.check{width:30px;height:30px;flex:none;border-radius:9px;border:2px solid var(--sky-2);background:#fff;display:grid;place-items:center;font-size:16px;color:#fff;transition:.15s}
+.check.on{background:var(--coral);border-color:var(--coral)}
+.check.round{border-radius:50%}
+.done .title{color:var(--muted);text-decoration:line-through}
+.chip{border:0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:var(--sky);color:var(--navy-2);white-space:nowrap}
+.chip.a{background:color-mix(in srgb,var(--pa) 18%,#fff);color:color-mix(in srgb,var(--pa) 75%,#000)}
+.chip.b{background:color-mix(in srgb,var(--pb) 18%,#fff);color:color-mix(in srgb,var(--pb) 70%,#000)}
+.chip.both{background:var(--sun-soft);color:#8a5a00}
+.chip.none{background:#f0f3f7;color:var(--muted);font-weight:500}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+.tag.due{background:var(--sky);color:var(--blue)}
+.tag.over{background:var(--coral-soft);color:#b5462a}
+.tag.ok{background:#e1f4ee;color:var(--ok)}
+.more{border:0;background:none;color:var(--muted);font-size:20px;width:32px;height:32px;border-radius:8px}
+.more:hover{background:var(--sky)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 2px 4px}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13.5px;color:var(--navy-2)}
+.filters button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.stat{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:12px}
+.stat b{display:block;font-size:24px;color:var(--navy)}
+.stat span{font-size:12px;color:var(--muted)}
+.stat.c b{color:var(--coral)}
+.grid{display:flex;flex-wrap:wrap;gap:4px;padding:2px 12px 14px 52px}
+.cell{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:10.5px;color:var(--muted);display:grid;place-items:center;padding:0}
+.cell.wide{width:auto;padding:0 10px;height:28px;font-size:12px}
+.cell.on{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:700}
+.cell.cur{outline:2px solid var(--blue);outline-offset:1px}
+.cell.fut{opacity:.45}
+.add{display:flex;gap:8px;padding:10px;background:#fff;border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:6px;flex-wrap:wrap}
+.add input[type=text]{flex:1 1 180px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.add select,.add input[type=date]{border:1px solid var(--line);border-radius:10px;padding:9px 8px;background:var(--bg);max-width:150px}
+.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--blue);color:#fff;font-weight:600}
+.btn.sec{background:var(--sky);color:var(--blue)}
+.btn.ghost{background:none;color:var(--blue);padding:8px 10px}
+.btn.danger{background:var(--coral-soft);color:#b5462a}
+.btn.sm{padding:7px 12px;font-size:13.5px}
+.empty{padding:22px;text-align:center;color:var(--muted);font-size:14px}
+.star{border:0;background:none;font-size:18px;color:#c9d4e0;width:30px}
+.star.on{color:var(--sun)}
+.who{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+/* calendar */
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cal-head h3{flex:1;margin:0;font-size:17px;color:var(--navy);white-space:nowrap}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:10px}
+.month .wd{font-size:11px;color:var(--muted);text-align:center;padding-bottom:4px}
+.day{aspect-ratio:1/1;border:0;border-radius:10px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;font-size:13.5px;gap:3px}
+.day.out{color:#b9c6d4}
+.day.today{background:var(--sky);color:var(--blue);font-weight:700}
+.day.sel{background:var(--navy);color:#fff}
+.dots{display:flex;gap:2px}
+.dots i{width:6px;height:6px;border-radius:50%;display:block}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.ev .bar{width:4px;align-self:stretch;border-radius:4px}
+.ev .time{width:62px;flex:none;font-size:12.5px;color:var(--muted);padding-top:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:10px 4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+/* dialog */
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);box-shadow:0 20px 60px rgba(22,50,79,.3);color:var(--text)}
+dialog::backdrop{background:rgba(22,50,79,.45)}
+dialog form{padding:18px}
+dialog h3{margin:0 0 12px;color:var(--navy);font-size:18px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:12.5px;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.actions .left{margin-right:auto}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg label{flex:1;text-align:center;padding:7px 4px;border-radius:8px;font-size:13.5px;cursor:pointer;color:var(--navy-2)}
+.seg input{display:none}
+.seg input:checked+span{display:block}
+.seg label:has(input:checked){background:var(--navy);color:#fff}
+.set-sec{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.set-sec h4{margin:0 0 10px;color:var(--navy);font-size:15px}
+.set-sec p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.status-line{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px}
+.status-line i{width:9px;height:9px;border-radius:50%;background:#c9d4e0}
+.status-line i.ok{background:var(--ok)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:100;box-shadow:var(--shadow);opacity:0;transition:.2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 4px}
+.progress{height:6px;background:var(--sky);border-radius:6px;overflow:hidden;margin-top:6px}
+.progress i{display:block;height:100%;background:var(--coral);border-radius:6px}
+/* recipes */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px;margin-top:6px}
+.rcard{background:#fff;border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column}
+.rcard .top{height:64px;display:flex;align-items:flex-end;padding:10px 14px;color:#fff;font-size:26px;position:relative}
+.rcard .top .fav{position:absolute;right:12px;top:8px;font-size:18px;color:var(--sun)}
+.rcard .body{padding:12px 14px 14px}
+.rcard h4{margin:0 0 4px;font-size:16px;color:var(--navy);overflow-wrap:anywhere}
+.rtags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.rtags span{font-size:11.5px;background:var(--sky);color:var(--blue);border-radius:6px;padding:1px 7px}
+.rhead{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.rhead h3{flex:1;margin:0;font-size:22px;color:var(--navy);min-width:160px;overflow-wrap:anywhere}
+.stepper{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:6px 10px;font-size:14px}
+.stepper button{width:32px;height:32px;border-radius:9px;border:0;background:var(--sky);color:var(--blue);font-size:18px;font-weight:700}
+.stepper b{min-width:22px;text-align:center;font-size:16px;color:var(--navy)}
+.rsteps{margin:0;padding:6px 14px 14px 34px}
+.rsteps li{padding:6px 0;line-height:1.55}
+.sticky-add{position:sticky;bottom:calc(84px + var(--safe-b));margin-top:12px;display:flex;justify-content:center;pointer-events:none}
+.sticky-add .btn{pointer-events:auto;box-shadow:0 6px 20px rgba(37,99,166,.35);padding:12px 20px}
+@media(min-width:900px){.sticky-add{bottom:16px}}
+.rcard[hidden]{display:none}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:#fff;box-shadow:var(--shadow)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1><span class="dot"></span>Unser Zuhause</h1>
+    <button class="pill" id="syncPill" data-action="sync">Lokal</button>
+    <div class="me" id="meBadge" title="Ich"></div>
+    <button class="iconbtn" data-action="settings" aria-label="Einstellungen">⚙︎</button>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-tab="routinen"><span class="ic">🔁</span>Routinen<span class="badge" id="bRout" hidden></span></button>
+    <button data-tab="einkauf"><span class="ic">🛒</span>Einkauf<span class="badge" id="bShop" hidden></span></button>
+    <button data-tab="kalender"><span class="ic">📅</span>Kalender</button>
+    <button data-tab="todos"><span class="ic">✅</span>To-dos<span class="badge" id="bTodo" hidden></span></button>
+    <button data-tab="rezepte"><span class="ic">🍲</span>Rezepte</button>
+  </nav>
+  <main id="view"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIcs" accept=".ics,text/calendar" hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+/* ============================================================
+   Unser Zuhause – gemeinsame Haushalts-App
+   Daten: eine JSON-Datei auf OneDrive (geteilt mit Partner:in),
+   lokal zwischengespeichert; Anmeldung über Microsoft (PKCE).
+   ============================================================ */
+
+const GRAPH = "https://graph.microsoft.com/v1.0";
+const SCOPES = "offline_access openid profile User.Read Files.ReadWrite.All Calendars.Read";
+const FILE_PATH = "Haushaltsboard/haushalt.json";
+const LS = { state:"hb_state", cfg:"hb_cfg", tok:"hb_tok", pkce:"hb_pkce", ui:"hb_ui" };
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const localStr = d => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseYmd = s => { const [y,m,d] = s.slice(0,10).split("-").map(Number); return new Date(y,m-1,d); };
+const now = () => Date.now();
+const uid = () => Math.random().toString(36).slice(2,9) + now().toString(36).slice(-4);
+const load = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? f; } catch { return f; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const MON_S = ["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+const WD = ["Mo","Di","Mi","Do","Fr","Sa","So"];
+const fmtDate = s => { const d = parseYmd(s); return `${WD[(d.getDay()+6)%7]}, ${d.getDate()}. ${MON_S[d.getMonth()]}`; };
+const fmtShort = ts => { const d = new Date(ts); return `${d.getDate()}.${d.getMonth()+1}.`; };
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),2600); }
+
+/* ---------- periods ---------- */
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear(); const start = new Date(Date.UTC(y,0,1));
+  return { y, w: Math.ceil(((t - start) / 864e5 + 1) / 7) };
+}
+const weeksInYear = y => isoWeek(new Date(y,11,28)).w;
+const FREQ = {
+  daily:    { label:"täglich",        days:1,   key:d=>ymd(d) },
+  weekly:   { label:"wöchentlich",    days:7,   key:d=>{const w=isoWeek(d);return `${w.y}-W${pad(w.w)}`;} },
+  monthly:  { label:"monatlich",      days:31,  key:d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}` },
+  quarterly:{ label:"vierteljährlich",days:92,  key:d=>`${d.getFullYear()}-Q${Math.floor(d.getMonth()/3)+1}` },
+  halfyear: { label:"halbjährlich",   days:183, key:d=>`${d.getFullYear()}-H${d.getMonth()<6?1:2}` },
+  yearly:   { label:"jährlich",       days:366, key:d=>`${d.getFullYear()}` },
+};
+const FREQ_ORDER = ["daily","weekly","monthly","quarterly","halfyear","yearly"];
+function shiftPeriod(freq, d, n){
+  const x = new Date(d);
+  if (freq==="daily") x.setDate(x.getDate()+n);
+  else if (freq==="weekly") x.setDate(x.getDate()+7*n);
+  else { const m = {monthly:1,quarterly:3,halfyear:6,yearly:12}[freq]; x.setDate(1); x.setMonth(x.getMonth()+m*n); }
+  return x;
+}
+/* cells shown in the expandable grid of a routine */
+function gridCells(freq, ref){
+  const y = ref.getFullYear();
+  if (freq==="daily"){ const n = new Date(y, ref.getMonth()+1, 0).getDate();
+    return Array.from({length:n},(_,i)=>{const d=new Date(y,ref.getMonth(),i+1);return {key:ymd(d),label:i+1,date:d};}); }
+  if (freq==="weekly"){ const wy = isoWeek(ref).y; const n = weeksInYear(wy);
+    return Array.from({length:n},(_,i)=>({key:`${wy}-W${pad(i+1)}`,label:i+1,idx:i+1})); }
+  if (freq==="monthly") return Array.from({length:12},(_,i)=>({key:`${y}-${pad(i+1)}`,label:i+1,idx:i+1}));
+  if (freq==="quarterly") return [1,2,3,4].map(i=>({key:`${y}-Q${i}`,label:`Q${i}`,idx:i,wide:true}));
+  if (freq==="halfyear") return [1,2].map(i=>({key:`${y}-H${i}`,label:`${i}. Halbjahr`,idx:i,wide:true}));
+  return [{key:`${y}`,label:`${y}`,idx:1,wide:true}];
+}
+
+/* ---------- state & merge ---------- */
+const SEED = [
+  ["daily","Bett machen"],["daily","Katzenklos reinigen"],["daily","Yoga"],["daily","Spaziergang"],
+  ["weekly","Badezimmer reinigen"],["weekly","Müll rausbringen"],
+  ["monthly","Blaue Tonne rausstellen"],["monthly","Rasen mähen"],["monthly","Staubsaugen manuell"],
+  ["monthly","Bettwäsche wechseln"],["monthly","Dobby reinigen"],["monthly","Staub / Spinnweben entfernen"],
+  ["monthly","Arbeitszimmer aufräumen"],
+  ["quarterly","Auto waschen"],["quarterly","Spülmaschine reinigen"],["quarterly","Waschmaschine reinigen"],
+  ["quarterly","Kühlschrank reinigen"],["quarterly","Unkraut jäten"],["quarterly","Küche komplett"],
+  ["halfyear","Fenster putzen"],["halfyear","Gefrierfach abtauen"],["halfyear","Ofen putzen"],["halfyear","Katzenklos auswaschen"],
+  ["yearly","Matratzenbezug waschen"],["yearly","Autoservice"],["yearly","Gartensträucher schneiden"],
+  ["yearly","Vorhänge waschen"],["yearly","Vordere Haustür putzen"],
+];
+const slug = s => s.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function emptyState(withSeed){
+  const s = { v:1, meta:{ u:0, people:{ a:{name:"Coralie",color:"#f07a5a"}, b:{name:"Partner",color:"#2a9d8f"} } }, items:{}, done:{}, cal:{} };
+  if (withSeed) SEED.forEach(([freq,name],i)=>{ const id="seed-"+slug(name);
+    s.items[id] = { type:"routine", name, freq, owner:null, order:i, created:now(), u:0 }; });
+  return s;
+}
+function mergeMaps(r={}, l={}){
+  const out = {}; let localNewer = false;
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l)])){
+    const a = r[k], b = l[k];
+    if (!a){ out[k]=b; localNewer=true; }
+    else if (!b) out[k]=a;
+    else if ((b.u||0) > (a.u||0)){ out[k]=b; localNewer=true; }
+    else out[k]=a;
+  }
+  return { out, localNewer };
+}
+function merge(remote, local){
+  remote = remote && remote.items ? remote : emptyState(false);
+  const it = mergeMaps(remote.items, local.items);
+  const dn = mergeMaps(remote.done, local.done);
+  const cl = mergeMaps(remote.cal, local.cal);
+  const metaLocal = (local.meta?.u||0) > (remote.meta?.u||0);
+  return { state:{ v:1, meta: metaLocal ? local.meta : remote.meta, items:it.out, done:dn.out, cal:cl.out },
+           localNewer: it.localNewer || dn.localNewer || cl.localNewer || metaLocal };
+}
+
+let S = load(LS.state, null) || emptyState(true);
+let CFG = Object.assign({ clientId:"", tenant:"common", driveId:"", itemId:"", me:"", account:"", lastSync:0, outlookAuto:true }, load(LS.cfg, {}));
+let UI = Object.assign({ tab:"routinen", rFilter:"all", tFilter:"all", open:{}, calMonth:null, calSel:ymd(new Date()), showDoneTodos:false }, load(LS.ui, {}));
+const saveCfg = () => store(LS.cfg, CFG);
+const saveUI = () => store(LS.ui, UI);
+
+const P = () => S.meta.people;
+const pname = id => id==="both" ? "Beide" : (P()[id]?.name || "–");
+const pcolor = id => id==="both" ? "#f5b84b" : (P()[id]?.color || "#9aa9b9");
+const items = type => Object.entries(S.items).filter(([,v])=>v.type===type && !v.del).map(([id,v])=>({id,...v}));
+
+function commit(){ store(LS.state, S); render(); scheduleSync(); }
+function setItem(id, patch){ S.items[id] = Object.assign({}, S.items[id], patch, { u: now() }); commit(); }
+function delItem(id){ S.items[id] = Object.assign({}, S.items[id], { del:true, u:now() }); commit(); }
+
+/* ---------- auth (OAuth 2.0 PKCE, no external library) ---------- */
+const redirectUri = () => location.origin + location.pathname;
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const authBase = () => `https://login.microsoftonline.com/${encodeURIComponent(CFG.tenant||"common")}/oauth2/v2.0`;
+async function login(){
+  if (!CFG.clientId){ toast("Bitte zuerst die Client-ID eintragen."); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const state = uid();
+  store(LS.pkce, { verifier, state });
+  const q = new URLSearchParams({ client_id:CFG.clientId, response_type:"code", redirect_uri:redirectUri(), response_mode:"query",
+    scope:SCOPES, code_challenge:challenge, code_challenge_method:"S256", state, prompt:"select_account" });
+  location.href = `${authBase()}/authorize?${q}`;
+}
+async function tokenRequest(params){
+  const body = new URLSearchParams(Object.assign({ client_id:CFG.clientId, scope:SCOPES }, params));
+  const r = await fetch(`${authBase()}/token`, { method:"POST", headers:{ "Content-Type":"application/x-www-form-urlencoded" }, body });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.error || "Token-Fehler");
+  const tok = { access:j.access_token, refresh:j.refresh_token, exp: now() + (j.expires_in-60)*1000 };
+  store(LS.tok, tok); return tok;
+}
+async function handleRedirect(){
+  const q = new URLSearchParams(location.search);
+  if (!q.get("code") && !q.get("error")) return;
+  const pk = load(LS.pkce, {});
+  history.replaceState(null, "", redirectUri());
+  if (q.get("error")){ toast("Anmeldung abgebrochen: " + (q.get("error_description")||q.get("error")).slice(0,90)); return; }
+  if (q.get("state") !== pk.state){ toast("Anmeldung ungültig – bitte erneut versuchen."); return; }
+  try {
+    await tokenRequest({ grant_type:"authorization_code", code:q.get("code"), redirect_uri:redirectUri(), code_verifier:pk.verifier });
+    localStorage.removeItem(LS.pkce);
+    const me = await graph("/me?$select=displayName,userPrincipalName,mail");
+    CFG.account = me.mail || me.userPrincipalName || me.displayName || ""; saveCfg();
+    toast("Angemeldet als " + CFG.account);
+  } catch(e){ toast("Anmeldung fehlgeschlagen: " + e.message); }
+}
+async function getToken(){
+  const t = load(LS.tok, null);
+  if (!t) return null;
+  if (t.exp > now()) return t.access;
+  if (!t.refresh) return null;
+  try { return (await tokenRequest({ grant_type:"refresh_token", refresh_token:t.refresh })).access; }
+  catch { localStorage.removeItem(LS.tok); return null; }
+}
+function logout(){ localStorage.removeItem(LS.tok); CFG.account=""; saveCfg(); setStatus("login"); render(); toast("Abgemeldet."); }
+async function graph(path, opt={}){
+  const tok = await getToken();
+  if (!tok) { const e = new Error("Nicht angemeldet"); e.auth = true; throw e; }
+  const r = await fetch(path.startsWith("http") ? path : GRAPH + path, Object.assign({}, opt, {
+    headers: Object.assign({ Authorization:"Bearer " + tok }, opt.headers||{}) }));
+  if (opt.raw) return r;
+  if (!r.ok){ let m = r.status + ""; try { m = (await r.json()).error?.message || m; } catch {} const e = new Error(m); e.status = r.status; throw e; }
+  return r.status===204 ? null : r.json();
+}
+
+/* ---------- OneDrive sync ---------- */
+let syncing = false, again = false, syncTimer = null;
+function scheduleSync(ms=1500){ clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
+function setStatus(s, extra){
+  const p = $("#syncPill"); p.className = "pill";
+  const map = { local:"Nur lokal", syncing:"Synchronisiere…", ok:"✓ "+(extra||"aktuell"), offline:"Offline", login:"Anmelden", error:"Sync-Fehler", nofile:"Datei verbinden" };
+  p.textContent = map[s] || s;
+  if (s==="error") p.classList.add("err");
+  if (s==="login"||s==="nofile") p.classList.add("warn");
+  p.dataset.state = s;
+}
+async function sync(){
+  if (!CFG.clientId){ setStatus("local"); return; }
+  if (!load(LS.tok,null)){ setStatus("login"); return; }
+  if (!CFG.driveId || !CFG.itemId){ setStatus("nofile"); return; }
+  if (!navigator.onLine){ setStatus("offline"); return; }
+  if (syncing){ again = true; return; }
+  syncing = true; setStatus("syncing");
+  try {
+    if (CFG.outlookAuto && CFG.me && (now() - (S.cal[CFG.me+":outlook"]?.u||0) > 30*60e3)) await importOutlook(true).catch(()=>{});
+    for (let attempt=0; attempt<3; attempt++){
+      const meta = await graph(`/drives/${CFG.driveId}/items/${CFG.itemId}`);
+      let remote = null;
+      const dl = await fetch(meta["@microsoft.graph.downloadUrl"], { cache:"no-store" });
+      const txt = await dl.text();
+      try { remote = txt.trim() ? JSON.parse(txt) : null; } catch { remote = null; }
+      const m = merge(remote, S);
+      S = m.state; store(LS.state, S);
+      if (!m.localNewer) break;
+      const r = await graph(`/drives/${CFG.driveId}/items/${CFG.itemId}/content`, { method:"PUT", raw:true,
+        headers:{ "Content-Type":"application/json", "If-Match": meta.eTag }, body: JSON.stringify(S) });
+      if (r.status === 412) continue;           // jemand hat parallel gespeichert -> neu mergen
+      if (!r.ok) throw new Error("Speichern fehlgeschlagen (" + r.status + ")");
+      break;
+    }
+    CFG.lastSync = now(); saveCfg();
+    const d = new Date(); setStatus("ok", `${pad(d.getHours())}:${pad(d.getMinutes())}`);
+    render();
+  } catch(e){
+    if (e.auth) setStatus("login");
+    else if (e.status===404){ setStatus("nofile"); toast("Gemeinsame Datei nicht gefunden – bitte in den Einstellungen neu verbinden."); }
+    else { setStatus(navigator.onLine ? "error" : "offline"); console.warn(e); }
+  } finally {
+    syncing = false;
+    if (again){ again = false; scheduleSync(400); }
+  }
+}
+async function createSharedFile(){
+  const body = JSON.stringify(S);
+  const r = await graph(`/me/drive/root:/${FILE_PATH}:/content?@microsoft.graph.conflictBehavior=fail`, { method:"PUT", raw:true,
+    headers:{ "Content-Type":"application/json" }, body });
+  let item;
+  if (r.status === 409){ item = await graph(`/me/drive/root:/${FILE_PATH}`); toast("Datei existierte schon – wird verwendet."); }
+  else if (!r.ok) throw new Error("Anlegen fehlgeschlagen (" + r.status + ")");
+  else item = await r.json();
+  CFG.driveId = item.parentReference.driveId; CFG.itemId = item.id; saveCfg();
+  await sync();
+}
+async function invitePartner(email){
+  await graph(`/drives/${CFG.driveId}/items/${CFG.itemId}/invite`, { method:"POST", headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ requireSignIn:true, sendInvitation:true, roles:["write"], recipients:[{ email }],
+      message:"Hier ist unsere gemeinsame Datei für die Haushalts-App „Unser Zuhause“. Öffne die App, melde dich an und füge diesen Link in den Einstellungen ein." }) });
+}
+async function connectByLink(link){
+  const enc = "u!" + btoa(unescape(encodeURIComponent(link.trim()))).replace(/=+$/,"").replace(/\//g,"_").replace(/\+/g,"-");
+  const item = await graph(`/shares/${enc}/driveItem`);
+  CFG.driveId = item.parentReference.driveId; CFG.itemId = item.id; saveCfg();
+  S = emptyState(false); store(LS.state, S);     // Server-Stand übernehmen, keine Doppel-Einträge
+  await sync();
+}
+
+/* ---------- calendars ---------- */
+async function importOutlook(silent){
+  if (!CFG.me) return;
+  const start = new Date(); start.setDate(start.getDate()-7); start.setHours(0,0,0,0);
+  const end = new Date(); end.setDate(end.getDate()+120);
+  let url = `/me/calendarView?startDateTime=${start.toISOString()}&endDateTime=${end.toISOString()}&$top=250&$select=subject,start,end,isAllDay,location,isCancelled&$orderby=start/dateTime`;
+  const evs = [];
+  for (let i=0; url && i<6; i++){
+    const j = await graph(url, { headers:{ Prefer:'outlook.timezone="Europe/Berlin"' } });
+    for (const e of j.value){
+      if (e.isCancelled) continue;
+      if (e.isAllDay){ const en = parseYmd(e.end.dateTime); en.setDate(en.getDate()-1);
+        evs.push({ t:e.subject||"(ohne Titel)", s:e.start.dateTime.slice(0,10), e:ymd(en), ad:true, loc:e.location?.displayName||"" }); }
+      else evs.push({ t:e.subject||"(ohne Titel)", s:e.start.dateTime.slice(0,16), e:e.end.dateTime.slice(0,16), ad:false, loc:e.location?.displayName||"" });
+    }
+    url = j["@odata.nextLink"];
+  }
+  S.cal[CFG.me+":outlook"] = { u:now(), events:evs, src:"Outlook" };
+  store(LS.state, S);
+  if (!silent){ commit(); toast(`${evs.length} Outlook-Termine übernommen.`); }
+}
+function parseICS(text){
+  const lines = text.replace(/\r?\n[ \t]/g,"").split(/\r?\n/);
+  const out = []; let ev = null;
+  const winStart = new Date(); winStart.setDate(winStart.getDate()-7); winStart.setHours(0,0,0,0);
+  const winEnd = new Date(); winEnd.setDate(winEnd.getDate()+120);
+  const parseDT = v => {
+    if (/^\d{8}$/.test(v)) return { d:new Date(+v.slice(0,4), +v.slice(4,6)-1, +v.slice(6,8)), ad:true };
+    const m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
+    if (!m) return null;
+    const d = m[7] ? new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])) : new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]);
+    return { d, ad:false };
+  };
+  const push = (st, en, ad, ev) => {
+    if (en < winStart || st > winEnd) return;
+    if (ad){ const e2 = new Date(en); e2.setDate(e2.getDate()-1); if (e2 < st) e2.setTime(st.getTime());
+      out.push({ t:ev.SUMMARY||"(ohne Titel)", s:ymd(st), e:ymd(e2), ad:true, loc:ev.LOCATION||"" }); }
+    else out.push({ t:ev.SUMMARY||"(ohne Titel)", s:localStr(st), e:localStr(en), ad:false, loc:ev.LOCATION||"" });
+  };
+  for (const line of lines){
+    if (line === "BEGIN:VEVENT"){ ev = { EXDATE:[] }; continue; }
+    if (line === "END:VEVENT" && ev){
+      const ds = ev.DTSTART && parseDT(ev.DTSTART);
+      if (ds && ev.STATUS !== "CANCELLED"){
+        let de = ev.DTEND && parseDT(ev.DTEND);
+        let dur = de ? de.d - ds.d : (ds.ad ? 864e5 : 0);
+        const unesc = s => (s||"").replace(/\\n/gi," ").replace(/\\([,;\\])/g,"$1");
+        ev.SUMMARY = unesc(ev.SUMMARY); ev.LOCATION = unesc(ev.LOCATION);
+        if (!ev.RRULE) push(ds.d, new Date(ds.d.getTime()+dur), ds.ad, ev);
+        else {
+          const r = Object.fromEntries(ev.RRULE.split(";").map(p=>p.split("=")));
+          const iv = +(r.INTERVAL||1); const count = r.COUNT ? +r.COUNT : Infinity;
+          const until = r.UNTIL ? parseDT(r.UNTIL.length===8 ? r.UNTIL : r.UNTIL)?.d : null;
+          const ex = new Set(ev.EXDATE.map(x=>x.slice(0,8)));
+          const byday = r.BYDAY ? r.BYDAY.split(",").map(x=>["SU","MO","TU","WE","TH","FR","SA"].indexOf(x.slice(-2))) : null;
+          let n = 0, guard = 0; let cur = new Date(ds.d);
+          const emit = d => { n++; const k = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+            if (!ex.has(k)) push(d, new Date(d.getTime()+dur), ds.ad, ev); };
+          while (guard++ < 1500 && n < count){
+            if (until && cur > until) break;
+            if (cur > winEnd) break;
+            if (r.FREQ==="WEEKLY" && byday){
+              const monday = new Date(cur); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+              for (let i=0;i<7 && n<count;i++){ const d = new Date(monday); d.setDate(monday.getDate()+i);
+                d.setHours(ds.d.getHours(), ds.d.getMinutes(), 0, 0);
+                if (d < ds.d || !byday.includes(d.getDay())) continue;
+                if (until && d > until) break; emit(d); }
+              cur = new Date(monday); cur.setDate(cur.getDate()+7*iv); cur.setHours(ds.d.getHours(), ds.d.getMinutes(),0,0);
+            } else {
+              emit(new Date(cur));
+              if (r.FREQ==="DAILY") cur.setDate(cur.getDate()+iv);
+              else if (r.FREQ==="WEEKLY") cur.setDate(cur.getDate()+7*iv);
+              else if (r.FREQ==="MONTHLY") cur.setMonth(cur.getMonth()+iv);
+              else if (r.FREQ==="YEARLY") cur.setFullYear(cur.getFullYear()+iv);
+              else break;
+            }
+          }
+        }
+      }
+      ev = null; continue;
+    }
+    if (!ev) continue;
+    const i = line.indexOf(":"); if (i < 0) continue;
+    const key = line.slice(0,i).split(";")[0].toUpperCase(); const val = line.slice(i+1);
+    if (key === "EXDATE") ev.EXDATE.push(...val.split(","));
+    else if (!(key in ev)) ev[key] = val;
+  }
+  return out;
+}
+function allEvents(){
+  const list = [];
+  for (const e of items("event")) list.push({ t:e.title, s:e.time ? `${e.date}T${e.time}` : e.date, e:e.time ? `${e.date}T${e.timeEnd||e.time}` : (e.dateEnd||e.date), ad:!e.time, who:e.who, loc:e.note||"", id:e.id, src:"Gemeinsam" });
+  for (const [k,v] of Object.entries(S.cal)){ if (v.del || !v.events) continue; const who = k.split(":")[0];
+    for (const e of v.events) list.push(Object.assign({ who, src:v.src }, e)); }
+  return list;
+}
+function eventsOn(day, list){
+  return list.filter(e => e.s.slice(0,10) <= day && (e.e||e.s).slice(0,10) >= day)
+             .sort((a,b)=> (a.ad===b.ad ? a.s.localeCompare(b.s) : a.ad ? -1 : 1));
+}
+
+/* ---------- routines logic ---------- */
+const doneKey = (rid, k) => `${rid}|${k}`;
+const isDone = (rid, k) => { const d = S.done[doneKey(rid,k)]; return d && !d.del; };
+function toggleDone(rid, k){
+  const key = doneKey(rid,k), cur = S.done[key];
+  S.done[key] = (cur && !cur.del) ? { ...cur, del:true, u:now() } : { by:CFG.me||"a", at:now(), u:now() };
+  commit();
+}
+function lastDone(rid){
+  let best = null;
+  for (const [k,v] of Object.entries(S.done)) if (!v.del && k.startsWith(rid+"|") && (!best || v.at > best.at)) best = v;
+  return best;
+}
+function routineStatus(r){
+  const today = new Date(); const f = FREQ[r.freq];
+  const cur = f.key(today);
+  if (isDone(r.id, cur)) return { cls:"ok", text:"erledigt", done:true, cur };
+  const prev = f.key(shiftPeriod(r.freq, today, -1));
+  const old = !r.created || (now() - r.created) > f.days*864e5;
+  if (r.freq!=="daily" && old && !isDone(r.id, prev)) return { cls:"over", text:"überfällig", done:false, cur };
+  return { cls:"due", text:"offen", done:false, cur };
+}
+const ownerCycle = o => ({ a:"b", b:"both", both:null })[o] ?? (o ? null : "a");
+
+/* ---------- rendering ---------- */
+function ownerChip(o, action, id){
+  const cls = o==="a"?"a":o==="b"?"b":o==="both"?"both":"none";
+  return `<button class="chip ${cls}" ${action?`data-action="${action}" data-id="${id}"`:""}>${o ? esc(pname(o)) : "niemand"}</button>`;
+}
+function filterBar(key){
+  const f = UI[key];
+  const opts = [["all","Alle"],["a",pname("a")],["b",pname("b")]];
+  return `<div class="filters">${opts.map(([v,l])=>`<button class="${f===v?"on":""}" data-action="filter" data-key="${key}" data-v="${v}">${esc(l)}</button>`).join("")}</div>`;
+}
+const matchOwner = (o, f) => f==="all" || o===f || o==="both";
+
+function viewRoutinen(){
+  const rs = items("routine").filter(r=>matchOwner(r.owner, UI.rFilter));
+  const st = rs.map(r=>({ r, s:routineStatus(r) }));
+  const open = st.filter(x=>!x.s.done).length, over = st.filter(x=>x.s.cls==="over").length;
+  const pct = st.length ? Math.round((st.length-open)/st.length*100) : 0;
+  let h = `<div class="summary">
+    <div class="stat"><b>${open}</b><span>gerade offen</span></div>
+    <div class="stat c"><b>${over}</b><span>überfällig</span></div>
+    <div class="stat"><b>${pct}%</b><span>aktueller Zeitraum</span><div class="progress"><i style="width:${pct}%"></i></div></div>
+  </div>${filterBar("rFilter")}`;
+  for (const fq of FREQ_ORDER){
+    const list = st.filter(x=>x.r.freq===fq).sort((a,b)=>(a.r.order??0)-(b.r.order??0) || a.r.name.localeCompare(b.r.name));
+    const openN = list.filter(x=>!x.s.done).length;
+    h += `<h2 class="sec">${FREQ[fq].label} <span class="count">${openN ? openN+" offen" : list.length ? "alles erledigt" : "–"}</span><span class="sp"></span><button data-action="addRoutine" data-freq="${fq}">＋ Neu</button></h2>`;
+    if (!list.length){ h += `<div class="card"><div class="empty">Noch keine ${FREQ[fq].label}e Routine.</div></div>`; continue; }
+    h += `<div class="card">`;
+    for (const { r, s } of list){
+      const ld = lastDone(r.id);
+      const sub = ld ? `zuletzt ${fmtShort(ld.at)} · ${esc(pname(ld.by))}` : "noch nie erledigt";
+      h += `<div class="row ${s.done?"done":""}">
+        <button class="check ${s.done?"on":""}" data-action="toggleCur" data-id="${r.id}" aria-label="erledigt">${s.done?"✓":""}</button>
+        <div class="main" data-action="expand" data-id="${r.id}" style="cursor:pointer">
+          <div class="title">${esc(r.name)}</div>
+          <div class="meta"><span class="tag ${s.cls}">${s.text}</span>${ownerChip(r.owner, "cycleOwner", r.id)}<span class="sub">${sub}</span></div></div>
+        <button class="more" data-action="editRoutine" data-id="${r.id}" aria-label="bearbeiten">⋯</button>
+      </div>`;
+      if (UI.open[r.id]){
+        const today = new Date(), curK = FREQ[r.freq].key(today);
+        const cells = gridCells(r.freq, today);
+        h += `<div class="grid">${cells.map(c=>{
+          const on = isDone(r.id, c.key); const fut = c.key > curK && c.key.length===curK.length;
+          const by = on ? S.done[doneKey(r.id,c.key)].by : null;
+          return `<button class="cell ${c.wide?"wide":""} ${on?"on":""} ${c.key===curK?"cur":""} ${fut?"fut":""}" data-action="toggleCell" data-id="${r.id}" data-k="${c.key}"
+            title="${on?"erledigt von "+esc(pname(by)):""}" ${on?`style="background:${pcolor(by)};border-color:${pcolor(by)}"`:""}>${c.label}</button>`; }).join("")}</div>`;
+      }
+    }
+    h += `</div>`;
+  }
+  h += `<p class="hint">Tipp: Auf eine Routine tippen zeigt das ganze Jahr – dort kannst du auch vergangene Zeiträume nachtragen. Die Farbe zeigt, wer es erledigt hat. Ein Tipp auf den Namen-Chip wechselt die Zuständigkeit.</p>`;
+  return h;
+}
+
+const SHOP_CATS = [
+  ["obst","🥦 Obst & Gemüse",["apfel","äpfel","banane","tomate","gurke","salat","zwiebel","kartoffel","paprika","zitrone","möhre","karotte","beeren","obst","gemüse","knoblauch","avocado","pilze","brokkoli","zucchini"]],
+  ["fleisch","🥩 Fleisch & Fisch",["hack","fleisch","hähnchen","huhn","pute","rind","schwein","steak","lachs","fisch","thunfisch","garnelen","speck","bacon"]],
+  ["kuehl","🧀 Kühlregal",["milch","käse","joghurt","butter","quark","sahne","eier","wurst","schinken","tofu","frischkäse","hafermilch","mozzarella","parmesan","feta","kokosmilch"]],
+  ["brot","🍞 Brot & Backwaren",["brot","brötchen","toast","croissant","kuchen","baguette"]],
+  ["vorrat","🥫 Vorrat",["nudeln","pasta","spaghetti","lasagne","reis","linsen","kichererbsen","bohnen","currypaste","brühe","mehl","zucker","öl","essig","dose","tee","kaffee","müsli","haferflocken","gewürz","salz","pfeffer","soße","sauce","linsen","konserve","honig","marmelade"]],
+  ["tk","🧊 Tiefkühl",["tk","tiefkühl","pizza","eis","spinat"]],
+  ["getraenke","🥤 Getränke",["wasser","saft","bier","wein","cola","sprudel","limo"]],
+  ["drogerie","🧴 Drogerie",["shampoo","zahnpasta","duschgel","deo","seife","creme","taschentücher","klopapier","toilettenpapier","watte","rasierer"]],
+  ["haushalt","🧽 Haushalt",["spülmittel","waschmittel","müllbeutel","schwamm","reiniger","tabs","folie","backpapier","kerzen","batterien"]],
+  ["tier","🐱 Tierbedarf",["katzen","streu","futter","leckerli","katze"]],
+  ["sonst","➕ Sonstiges",[]],
+];
+const guessCat = t => { const s = t.toLowerCase();
+  const hit = w => w.length > 3 ? s.includes(w) : new RegExp(`(^|[^a-zäöüß])${w}([^a-zäöüß]|$)`).test(s);
+  for (const [k,,words] of SHOP_CATS) if (words.some(hit)) return k; return "sonst"; };
+
+function viewEinkauf(){
+  const list = items("shop");
+  const open = list.filter(x=>!x.done), done = list.filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  let h = `<form class="add" data-form="shop">
+    <input type="text" name="text" placeholder="Was brauchen wir? (z. B. 2x Hafermilch)" autocomplete="off" enterkeyhint="done">
+    <select name="cat"><option value="">Kategorie: automatisch</option>${SHOP_CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>
+    <button class="btn">Hinzufügen</button></form>`;
+  if (!list.length) return h + `<div class="card" style="margin-top:14px"><div class="empty">Die Einkaufsliste ist leer. 🎉</div></div>`;
+  for (const [k,l] of SHOP_CATS){
+    const g = open.filter(x=>(x.cat||"sonst")===k).sort((a,b)=>a.created-b.created);
+    if (!g.length) continue;
+    h += `<h2 class="sec">${l} <span class="count">${g.length}</span></h2><div class="card">`;
+    for (const x of g) h += `<div class="row">
+      <button class="check round" data-action="shopToggle" data-id="${x.id}"></button>
+      <div class="main"><div class="title">${esc(x.text)}</div>${x.from?`<div class="sub">für ${esc(x.from)}</div>`:""}</div>
+      <span class="who" style="background:${pcolor(x.by)}" title="hinzugefügt von ${esc(pname(x.by))}">${esc(pname(x.by)[0]||"?")}</span>
+      <button class="more" data-action="shopEdit" data-id="${x.id}">⋯</button></div>`;
+    h += `</div>`;
+  }
+  if (done.length){
+    h += `<h2 class="sec">Im Wagen <span class="count">${done.length}</span><span class="sp"></span><button data-action="shopClear">Liste leeren</button></h2><div class="card">`;
+    for (const x of done) h += `<div class="row done"><button class="check round on" data-action="shopToggle" data-id="${x.id}">✓</button><div class="main"><div class="title">${esc(x.text)}</div></div></div>`;
+    h += `</div>`;
+  }
+  return h;
+}
+
+function viewTodos(){
+  const today = ymd(new Date());
+  const all = items("todo").filter(t=>matchOwner(t.owner, UI.tFilter));
+  const open = all.filter(t=>!t.done);
+  const sorter = (a,b)=>(b.prio?1:0)-(a.prio?1:0) || (a.due||"9").localeCompare(b.due||"9") || a.created-b.created;
+  const groups = [
+    ["Überfällig", open.filter(t=>t.due && t.due < today)],
+    ["Heute", open.filter(t=>t.due === today)],
+    ["Demnächst", open.filter(t=>t.due && t.due > today)],
+    ["Ohne Datum", open.filter(t=>!t.due)],
+  ];
+  const done = all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  let h = `<form class="add" data-form="todo">
+    <input type="text" name="text" placeholder="Neue Aufgabe…" autocomplete="off" enterkeyhint="done">
+    <select name="owner"><option value="${CFG.me||""}">${esc(pname(CFG.me)||"Ich")}</option><option value="${CFG.me==="a"?"b":"a"}">${esc(pname(CFG.me==="a"?"b":"a"))}</option><option value="both">Beide</option><option value="">niemand</option></select>
+    <input type="date" name="due" aria-label="fällig am">
+    <button class="btn">＋</button></form>${filterBar("tFilter")}`;
+  if (!open.length) h += `<div class="card" style="margin-top:14px"><div class="empty">Keine offenen To-dos. Zeit für eine Pause ☕</div></div>`;
+  for (const [label, g] of groups){
+    if (!g.length) continue;
+    h += `<h2 class="sec">${label} <span class="count">${g.length}</span></h2><div class="card">`;
+    for (const t of g.sort(sorter)){
+      const over = t.due && t.due < today;
+      h += `<div class="row">
+        <button class="check round" data-action="todoToggle" data-id="${t.id}"></button>
+        <div class="main"><div class="title">${esc(t.text)}</div><div class="meta">${ownerChip(t.owner, "todoOwner", t.id)}${t.due||t.note?`<span class="sub" ${over?'style="color:#b5462a"':""}>${t.due?fmtDate(t.due):""}${t.due&&t.note?" · ":""}${esc(t.note||"")}</span>`:""}</div></div>
+        <button class="star ${t.prio?"on":""}" data-action="todoPrio" data-id="${t.id}" aria-label="wichtig">★</button>
+        <button class="more" data-action="todoEdit" data-id="${t.id}">⋯</button></div>`;
+    }
+    h += `</div>`;
+  }
+  if (done.length){
+    h += `<h2 class="sec">Erledigt <span class="count">${done.length}</span><span class="sp"></span><button data-action="todoShowDone">${UI.showDoneTodos?"ausblenden":"anzeigen"}</button>${UI.showDoneTodos?`<button data-action="todoClear">aufräumen</button>`:""}</h2>`;
+    if (UI.showDoneTodos){ h += `<div class="card">`;
+      for (const t of done.slice(0,50)) h += `<div class="row done"><button class="check round on" data-action="todoToggle" data-id="${t.id}">✓</button><div class="main"><div class="title">${esc(t.text)}</div><div class="sub">erledigt ${t.doneAt?fmtShort(t.doneAt):""} ${t.doneBy?"· "+esc(pname(t.doneBy)):""}</div></div></div>`;
+      h += `</div>`; }
+  }
+  return h;
+}
+
+function viewKalender(){
+  const ref = UI.calMonth ? parseYmd(UI.calMonth) : new Date(); ref.setDate(1);
+  const list = allEvents(); const today = ymd(new Date());
+  const first = new Date(ref); first.setDate(1 - ((ref.getDay()+6)%7));
+  let h = `<div class="cal-head"><h3>${MONTHS[ref.getMonth()]} ${ref.getFullYear()}</h3>
+    <button class="btn sec sm" data-action="calNav" data-n="-1">‹</button>
+    <button class="btn sec sm" data-action="calToday">Heute</button>
+    <button class="btn sec sm" data-action="calNav" data-n="1">›</button>
+    <button class="btn sm" data-action="addEvent" title="Neuer Termin">＋</button></div>
+    <div class="card"><div class="month">${WD.map(w=>`<div class="wd">${w}</div>`).join("")}`;
+  for (let i=0;i<42;i++){
+    const d = new Date(first); d.setDate(first.getDate()+i); const k = ymd(d);
+    if (i>=35 && d.getMonth()!==ref.getMonth()) break;
+    const evs = eventsOn(k, list); const whos = [...new Set(evs.map(e=>e.who))].slice(0,3);
+    h += `<button class="day ${d.getMonth()!==ref.getMonth()?"out":""} ${k===today?"today":""} ${k===UI.calSel?"sel":""}" data-action="calSel" data-d="${k}">${d.getDate()}
+      <span class="dots">${whos.map(w=>`<i style="background:${pcolor(w)}"></i>`).join("")}</span></button>`;
+  }
+  h += `</div></div>
+    <div class="legend"><span><i style="background:${pcolor("a")}"></i>${esc(pname("a"))}</span><span><i style="background:${pcolor("b")}"></i>${esc(pname("b"))}</span><span><i style="background:${pcolor("both")}"></i>Gemeinsam</span></div>`;
+  // selected day + next 14 days agenda
+  const start = parseYmd(UI.calSel);
+  let agenda = "";
+  for (let i=0;i<14;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i); const k = ymd(d);
+    const evs = eventsOn(k, list);
+    if (!evs.length && i>0) continue;
+    agenda += `<h2 class="sec">${k===today?"Heute · ":""}${fmtDate(k)}</h2><div class="card">`;
+    if (!evs.length) agenda += `<div class="empty">Keine Termine.</div>`;
+    for (const e of evs){
+      const time = e.ad ? "ganztägig" : (e.s.slice(0,10)===k ? e.s.slice(11,16) : "…") + (e.e && e.e!==e.s && e.e.slice(0,10)===k ? "–"+e.e.slice(11,16) : "");
+      agenda += `<div class="ev" ${e.id?`data-action="editEvent" data-id="${e.id}" style="cursor:pointer"`:""}>
+        <span class="bar" style="background:${pcolor(e.who)}"></span><span class="time">${time}</span>
+        <div class="main"><div class="title">${esc(e.t)}</div><div class="sub">${esc(pname(e.who))} · ${esc(e.src)}${e.loc?" · "+esc(e.loc):""}</div></div></div>`;
+    }
+    agenda += `</div>`;
+  }
+  h += agenda;
+  const srcs = Object.entries(S.cal).filter(([,v])=>!v.del).map(([k,v])=>`${pname(k.split(":")[0])}: ${v.src} (${fmtShort(v.u)})`);
+  h += `<p class="hint">${srcs.length ? "Eingespeist: " + esc(srcs.join(" · ")) + ". " : ""}Kalender verbinden: ⚙︎ → Kalender. Gemeinsame Termine legt ihr hier mit „＋“ an.</p>`;
+  return h;
+}
+
+/* ---------- recipes ---------- */
+const R_EMOJI = ["🍝","🥘","🍲","🥗","🍛","🍕","🥧","🍜","🌮","🥞","🍰","🥙"];
+const R_COLORS = ["#2563a6","#16324f","#4a8fd6","#2a9d8f","#f07a5a","#24486f"];
+const hashN = s => [...s].reduce((a,c)=>(a*31 + c.charCodeAt(0))>>>0, 7);
+const ingLines = r => (r.ingredients||"").split("\n").map(x=>x.trim()).filter(Boolean);
+const stepLines = r => (r.steps||"").split("\n").map(x=>x.trim().replace(/^\d+[.)]\s*/,"")).filter(Boolean);
+const fmtNum = n => { const v = Math.round(n*100)/100; return String(v).replace(".", ","); };
+function scaleLine(line, f){
+  if (f === 1) return line;
+  return line.replace(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)(\s*(?:-|–)\s*(\d+(?:[.,]\d+)?))?/, (m, a, rng, b) => {
+    const toN = x => x.includes("/") ? x.trim().split(/\s+/).reduce((s,p)=>{ if (p.includes("/")){ const [n,d]=p.split("/"); return s + n/d; } return s + +p; },0) : +x.replace(",",".");
+    return fmtNum(toN(a)*f) + (b ? "–" + fmtNum(toN(b)*f) : "");
+  });
+}
+function viewRezepte(){
+  const list = items("recipe");
+  const r = UI.recipe && S.items[UI.recipe] && !S.items[UI.recipe].del ? { id:UI.recipe, ...S.items[UI.recipe] } : null;
+  if (!r){
+    UI.recipe = null;
+    let h = `<div class="cal-head"><h3>Unsere Lieblingsrezepte</h3><button class="btn sm" data-action="addRecipe">＋ Rezept</button><button class="btn sec sm" data-action="importRecipe">🔗 Link</button></div>`;
+    if (!list.length) return h + `<div class="card"><div class="empty">Noch keine Rezepte. Fügt mit „🔗 Link“ einfach den Link zu einem Rezept ein (z. B. von Chefkoch) – oder tragt eins mit „＋ Rezept“ selbst ein.</div></div>`;
+    h += `<input class="search" type="search" id="rSearch" placeholder="Rezept oder Zutat suchen…" autocomplete="off">`;
+    const sorted = list.sort((a,b)=>(b.fav?1:0)-(a.fav?1:0) || a.title.localeCompare(b.title));
+    h += `<div class="rgrid">${sorted.map(x=>{ const n = hashN(x.id);
+      const hay = (x.title+" "+(x.tags||"")+" "+(x.ingredients||"")).toLowerCase();
+      return `<button class="rcard" data-action="openRecipe" data-id="${x.id}" data-hay="${esc(hay)}">
+        <div class="top" style="background:${R_COLORS[n % R_COLORS.length]}">${R_EMOJI[n % R_EMOJI.length]}${x.fav?`<span class="fav">★</span>`:""}</div>
+        <div class="body"><h4>${esc(x.title)}</h4><div class="sub" style="font-size:12.5px;color:var(--muted)">${ingLines(x).length} Zutaten · ${x.servings||2} Portionen${x.time?" · "+esc(x.time):""}</div>
+        ${x.tags?`<div class="rtags">${x.tags.split(",").map(t=>t.trim()).filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}</div></button>`; }).join("")}</div>
+      <p class="hint" id="rNone" hidden>Nichts gefunden.</p>`;
+    return h;
+  }
+  const base = +r.servings || 2, serv = UI.rServ?.[r.id] || base, f = serv / base;
+  const off = new Set(UI.rOff?.[r.id] || []);
+  const ings = ingLines(r);
+  const sel = ings.filter((_,i)=>!off.has(i)).length;
+  let h = `<div class="rhead"><button class="btn sec sm" data-action="closeRecipe">‹ Alle</button><h3>${esc(r.title)}</h3>
+    <button class="star ${r.fav?"on":""}" data-action="recipeFav" data-id="${r.id}" aria-label="Favorit">★</button>
+    <button class="btn sec sm" data-action="editRecipe" data-id="${r.id}">Bearbeiten</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <div class="stepper">Portionen <button data-action="rServ" data-id="${r.id}" data-n="-1">−</button><b>${serv}</b><button data-action="rServ" data-id="${r.id}" data-n="1">＋</button></div>
+      ${r.time?`<span class="chip none">⏱ ${esc(r.time)}</span>`:""}
+      ${r.tags?r.tags.split(",").map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join(""):""}
+    </div>
+    <h2 class="sec">Zutaten <span class="count">${sel} von ${ings.length} ausgewählt</span><span class="sp"></span><button data-action="rAll" data-id="${r.id}">${off.size?"alle":"keine"}</button></h2>
+    <div class="card">${ings.length ? ings.map((l,i)=>`<div class="row" data-action="rIng" data-id="${r.id}" data-i="${i}" style="cursor:pointer;min-height:46px">
+      <span class="check ${off.has(i)?"":"on"}" style="width:24px;height:24px;font-size:13px">${off.has(i)?"":"✓"}</span>
+      <div class="main"><div class="title" style="font-weight:500">${esc(scaleLine(l,f))}</div></div></div>`).join("") : `<div class="empty">Keine Zutaten eingetragen.</div>`}</div>`;
+  const steps = stepLines(r);
+  if (steps.length) h += `<h2 class="sec">Zubereitung</h2><div class="card"><ol class="rsteps">${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`;
+  if (r.note) h += `<h2 class="sec">Notiz</h2><div class="card"><div style="padding:12px 14px">${esc(r.note)}</div></div>`;
+  if (r.source) h += `<p class="hint">Quelle: ${/^https?:\/\//.test(r.source)?`<a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source)}</a>`:esc(r.source)}</p>`;
+  if (sel) h += `<div class="sticky-add"><button class="btn" data-action="rToShop" data-id="${r.id}">🛒 ${sel} Zutat${sel===1?"":"en"} auf die Einkaufsliste</button></div>`;
+  return h;
+}
+/* ---------- recipe import from link ---------- */
+const DEFAULT_PROXIES = ["https://api.allorigins.win/raw?url={url}", "https://corsproxy.io/?url={url}", "https://api.codetabs.com/v1/proxy?quest={url}"];
+async function fetchPage(url){
+  const list = CFG.proxy ? [CFG.proxy] : DEFAULT_PROXIES;
+  let lastErr = "";
+  for (const p of list){
+    const target = p.includes("{url}") ? p.replace("{url}", encodeURIComponent(url)) : p + encodeURIComponent(url);
+    try {
+      const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 15000);
+      const r = await fetch(target, { signal:ctl.signal }); clearTimeout(t);
+      if (!r.ok){ lastErr = "HTTP " + r.status; continue; }
+      const html = await r.text();
+      if (html.length > 300) return html;
+    } catch(e){ lastErr = e.name === "AbortError" ? "Zeitüberschreitung" : "nicht erreichbar"; }
+  }
+  throw new Error("Seite konnte nicht geladen werden (" + lastErr + ")");
+}
+const decodeEnt = (() => { const ta = document.createElement("textarea"); return s => { ta.innerHTML = String(s ?? ""); return ta.value.replace(/\s+/g," ").trim(); }; })();
+function isoDur(d){
+  const m = String(d||"").match(/P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/); if (!m) return "";
+  const min = (+m[1]||0)*1440 + (+m[2]||0)*60 + (+m[3]||0); if (!min) return "";
+  const h = Math.floor(min/60), mm = min%60;
+  return (h ? h + " Std." : "") + (h && mm ? " " : "") + (mm ? mm + " Min." : "");
+}
+function findRecipeLD(node){
+  if (!node || typeof node !== "object") return null;
+  if (Array.isArray(node)){ for (const n of node){ const r = findRecipeLD(n); if (r) return r; } return null; }
+  const t = node["@type"]; if (t === "Recipe" || (Array.isArray(t) && t.includes("Recipe"))) return node;
+  for (const k of ["@graph","mainEntity","itemListElement"]) if (node[k]){ const r = findRecipeLD(node[k]); if (r) return r; }
+  return null;
+}
+function instrLines(x){
+  if (!x) return [];
+  if (typeof x === "string") return x.split(/\n|(?<=\.)\s{2,}/).map(decodeEnt).filter(Boolean);
+  if (Array.isArray(x)) return x.flatMap(instrLines);
+  if (x.itemListElement) return [ ...(x.name ? [] : []), ...instrLines(x.itemListElement) ];
+  return x.text ? [decodeEnt(x.text)] : x.name ? [decodeEnt(x.name)] : [];
+}
+function parseRecipeHTML(html, url){
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  let r = null;
+  for (const sc of doc.querySelectorAll('script[type="application/ld+json"]')){
+    try { r = findRecipeLD(JSON.parse(sc.textContent.trim())); } catch {}
+    if (r) break;
+  }
+  const meta = n => doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`)?.content || "";
+  if (r){
+    let y = r.recipeYield; if (Array.isArray(y)) y = y[0];
+    const serv = parseInt(String(y||"").match(/\d+/)?.[0] || "", 10) || 2;
+    const tags = [r.recipeCategory, r.recipeCuisine, r.keywords].flat().filter(Boolean)
+      .flatMap(t => String(t).split(",")).map(decodeEnt).filter(t => t && t.length < 25);
+    return { title:decodeEnt(r.name) || decodeEnt(meta("og:title")) || "Rezept", servings:Math.min(40, serv),
+      time: isoDur(r.totalTime) || isoDur(r.cookTime) || "",
+      tags: [...new Set(tags)].slice(0,4).join(", "),
+      ingredients: [r.recipeIngredient || r.ingredients || []].flat().map(decodeEnt).filter(Boolean).join("\n"),
+      steps: instrLines(r.recipeInstructions).join("\n"), note:"", source:url };
+  }
+  // Fallback: Microdata
+  const ing = [...doc.querySelectorAll('[itemprop="recipeIngredient"],[itemprop="ingredients"]')].map(e=>decodeEnt(e.textContent)).filter(Boolean);
+  if (ing.length){
+    const steps = [...doc.querySelectorAll('[itemprop="recipeInstructions"]')].map(e=>decodeEnt(e.textContent)).filter(Boolean);
+    return { title:decodeEnt(doc.querySelector('[itemprop="name"]')?.textContent) || decodeEnt(meta("og:title")) || "Rezept",
+      servings:parseInt(doc.querySelector('[itemprop="recipeYield"]')?.textContent||"",10)||2, time:"", tags:"",
+      ingredients:ing.join("\n"), steps:steps.join("\n"), note:"", source:url };
+  }
+  return null;
+}
+async function importRecipe(url){
+  url = (url.match(/https?:\/\/\S+/)||[""])[0].replace(/[)>\]"']+$/,"");
+  if (!url) throw new Error("Bitte einen gültigen Link einfügen.");
+  const dup = items("recipe").find(x => x.source === url);
+  if (dup){ UI.recipe = dup.id; UI.tab = "rezepte"; saveUI(); render(); toast("Dieses Rezept habt ihr schon gespeichert."); return; }
+  const html = await fetchPage(url);
+  const data = parseRecipeHTML(html, url);
+  if (!data || !data.ingredients) throw new Error("Auf dieser Seite wurde kein Rezept gefunden. Du kannst es mit „＋ Rezept“ von Hand eintragen.");
+  const id = "rc-"+uid();
+  UI.recipe = id; UI.tab = "rezepte"; saveUI();
+  setItem(id, { type:"recipe", fav:false, created:now(), by:CFG.me||"a", ...data });
+  toast(`„${data.title}“ gespeichert ✓`);
+}
+function importDialog(prefill){
+  dialog(`<h3>Rezept aus Link speichern</h3>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:14px">Link zu einem Rezept einfügen, z. B. von Chefkoch, Lecker, Kitchen Stories oder einem Foodblog. Name, Portionen, Zutaten und Zubereitung werden automatisch übernommen.</p>
+    <div class="field"><label>Link</label><input type="text" name="url" inputmode="url" value="${esc(prefill||"")}" placeholder="https://www.chefkoch.de/rezepte/…" autocomplete="off" required></div>
+    <p id="impState" style="margin:0;font-size:13.5px;color:var(--muted)"></p>
+    <div class="actions"><button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><button class="btn" value="ok">Rezept holen</button></div>`,
+  async (val, f, form) => {
+    const st = $("#impState"), btn = form.querySelector('.btn[value=ok]');
+    st.textContent = "Rezept wird geladen…"; btn.disabled = true;
+    try { await importRecipe(f.url); }
+    catch(e){ st.textContent = e.message; st.style.color = "#b5462a"; btn.disabled = false; return false; }
+  });
+}
+
+function recipeToShop(id){
+  const r = S.items[id]; const base = +r.servings || 2, serv = UI.rServ?.[id] || base;
+  const off = new Set(UI.rOff?.[id] || []);
+  const openTexts = new Set(items("shop").filter(x=>!x.done).map(x=>x.text.toLowerCase()));
+  let n = 0, skipped = 0;
+  ingLines(r).forEach((l,i) => {
+    if (off.has(i)) return;
+    const text = scaleLine(l, serv/base);
+    if (openTexts.has(text.toLowerCase())){ skipped++; return; }
+    S.items["s-"+uid()+i] = { type:"shop", text, cat:guessCat(text), done:false, by:CFG.me||"a", from:r.title, created:now()+i, u:now() }; n++;
+  });
+  commit();
+  toast(`${n} Zutat${n===1?"":"en"} für „${r.title}“ eingetragen` + (skipped?` (${skipped} standen schon drauf)`:"") + " 🛒");
+}
+function recipeDialog(id){
+  const r = id ? S.items[id] : { title:"", servings:2, time:"", tags:"", ingredients:"", steps:"", note:"", source:"" };
+  dialog(`<h3>${id?"Rezept bearbeiten":"Neues Rezept"}</h3>
+    <div class="field"><label>Name</label><input type="text" name="title" value="${esc(r.title)}" required maxlength="90"></div>
+    <div class="two"><div class="field"><label>Portionen</label><input type="number" name="servings" min="1" max="40" value="${esc(r.servings||2)}"></div>
+    <div class="field"><label>Dauer (optional)</label><input type="text" name="time" value="${esc(r.time||"")}" placeholder="z. B. 30 Min."></div></div>
+    <div class="field"><label>Stichworte (mit Komma getrennt)</label><input type="text" name="tags" value="${esc(r.tags||"")}" placeholder="vegetarisch, schnell, Sonntag"></div>
+    <div class="field"><label>Zutaten – eine pro Zeile, Menge zuerst</label><textarea name="ingredients" rows="7" placeholder="500 g Nudeln&#10;2 Zwiebeln&#10;1 Dose Tomaten&#10;200 ml Sahne">${esc(r.ingredients||"")}</textarea></div>
+    <div class="field"><label>Zubereitung – ein Schritt pro Zeile</label><textarea name="steps" rows="6">${esc(r.steps||"")}</textarea></div>
+    <div class="field"><label>Notiz (optional)</label><input type="text" name="note" value="${esc(r.note||"")}" placeholder="z. B. schmeckt am nächsten Tag noch besser"></div>
+    <div class="field"><label>Quelle / Link (optional)</label><input type="text" name="source" value="${esc(r.source||"")}"></div>
+    <div class="actions">${id?`<button class="btn danger left" value="delete">Löschen</button>`:""}<button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><button class="btn" value="ok">Speichern</button></div>`,
+  (val, f) => {
+    if (val==="delete"){ UI.recipe = null; saveUI(); return delItem(id); }
+    const data = { title:f.title.trim(), servings:Math.max(1, +f.servings||2), time:f.time.trim(), tags:f.tags.trim(),
+      ingredients:f.ingredients.trim(), steps:f.steps.trim(), note:f.note.trim(), source:f.source.trim() };
+    if (!data.title) return false;
+    if (id){ if (UI.rServ) delete UI.rServ[id]; if (UI.rOff) delete UI.rOff[id]; saveUI(); setItem(id, data); }
+    else { const nid = "rc-"+uid(); UI.recipe = nid; saveUI(); setItem(nid, { type:"recipe", fav:false, created:now(), by:CFG.me||"a", ...data }); }
+  });
+}
+
+function updateBadges(){
+  const rs = items("routine").filter(r=>matchOwner(r.owner, CFG.me||"all"));
+  const over = rs.filter(r=>routineStatus(r).cls==="over").length;
+  const shop = items("shop").filter(x=>!x.done).length;
+  const today = ymd(new Date());
+  const td = items("todo").filter(t=>!t.done && t.due && t.due <= today && matchOwner(t.owner, CFG.me||"all")).length;
+  const set = (id, n) => { const b = $(id); b.hidden = !n; b.textContent = n; };
+  set("#bRout", over); set("#bShop", shop); set("#bTodo", td);
+}
+function render(){
+  document.documentElement.style.setProperty("--pa", pcolor("a"));
+  document.documentElement.style.setProperty("--pb", pcolor("b"));
+  const mb = $("#meBadge"); mb.textContent = CFG.me ? pname(CFG.me)[0] : "?"; mb.style.background = CFG.me ? pcolor(CFG.me) : "#7a8ea5";
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===UI.tab));
+  const v = $("#view");
+  const focusName = document.activeElement?.name, focusForm = document.activeElement?.form?.dataset.form;
+  v.innerHTML = ({ routinen:viewRoutinen, einkauf:viewEinkauf, kalender:viewKalender, todos:viewTodos, rezepte:viewRezepte }[UI.tab] || viewRoutinen)();
+  if (focusForm && focusName){ const el = v.querySelector(`form[data-form="${focusForm}"] [name="${focusName}"]`); if (el) el.focus(); }
+  updateBadges();
+}
+
+/* ---------- dialogs ---------- */
+function dialog(html, onSubmit, opts={}){
+  const d = $("#dlg");
+  d.innerHTML = `<form method="dialog">${html}</form>`;
+  const f = d.querySelector("form");
+  f.addEventListener("submit", async ev => {
+    const btn = ev.submitter; const val = btn?.value || "ok";
+    if (val === "cancel") return;
+    ev.preventDefault();
+    try { const r = await onSubmit(val, Object.fromEntries(new FormData(f)), f); if (r !== false) d.close(); }
+    catch(e){ toast(e.message || String(e)); }
+  });
+  d.querySelectorAll("[data-click]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); opts[b.dataset.click]?.(f); }));
+  d.showModal();
+  const first = f.querySelector("input[type=text],input:not([type]),textarea"); if (first && !opts.noFocus) setTimeout(()=>first.focus(), 50);
+}
+const ownerSeg = (name, val) => `<div class="seg">${[["", "niemand"],["a",pname("a")],["b",pname("b")],["both","Beide"]].map(([v,l])=>
+  `<label><input type="radio" name="${name}" value="${v}" ${String(val??"")===v?"checked":""}><span>${esc(l)}</span></label>`).join("")}</div>`;
+
+function routineDialog(id, freq){
+  const r = id ? S.items[id] : { name:"", freq, owner:null };
+  dialog(`<h3>${id?"Routine bearbeiten":"Neue Routine"}</h3>
+    <div class="field"><label>Was?</label><input type="text" name="name" value="${esc(r.name)}" required maxlength="80"></div>
+    <div class="field"><label>Wie oft?</label><select name="freq">${FREQ_ORDER.map(f=>`<option value="${f}" ${r.freq===f?"selected":""}>${FREQ[f].label}</option>`).join("")}</select></div>
+    <div class="field"><label>Wer ist zuständig?</label>${ownerSeg("owner", r.owner)}</div>
+    <div class="actions">${id?`<button class="btn danger left" value="delete">Löschen</button>`:""}<button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><button class="btn" value="ok">Speichern</button></div>`,
+  (val, f) => {
+    if (val==="delete"){ if (!confirm(`„${r.name}“ wirklich löschen?`)) return false; delItem(id); toast("Gelöscht."); return; }
+    const data = { name:f.name.trim(), freq:f.freq, owner:f.owner||null };
+    if (!data.name) return false;
+    if (id) setItem(id, data);
+    else { const order = Math.max(0, ...items("routine").map(x=>x.order||0)) + 1; setItem("r-"+uid(), { type:"routine", created:now(), order, ...data }); }
+  });
+}
+function shopDialog(id){
+  const x = S.items[id];
+  dialog(`<h3>Eintrag bearbeiten</h3>
+    <div class="field"><label>Artikel</label><input type="text" name="text" value="${esc(x.text)}" required></div>
+    <div class="field"><label>Kategorie</label><select name="cat">${SHOP_CATS.map(([k,l])=>`<option value="${k}" ${x.cat===k?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="actions"><button class="btn danger left" value="delete">Löschen</button><button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><button class="btn" value="ok">Speichern</button></div>`,
+  (val, f) => { if (val==="delete") return delItem(id); setItem(id, { text:f.text.trim(), cat:f.cat }); });
+}
+function todoDialog(id){
+  const t = S.items[id];
+  dialog(`<h3>To-do bearbeiten</h3>
+    <div class="field"><label>Aufgabe</label><input type="text" name="text" value="${esc(t.text)}" required></div>
+    <div class="two"><div class="field"><label>Fällig am</label><input type="date" name="due" value="${esc(t.due||"")}"></div>
+    <div class="field"><label>Wichtig</label><select name="prio"><option value="">nein</option><option value="1" ${t.prio?"selected":""}>ja ★</option></select></div></div>
+    <div class="field"><label>Zuständig</label>${ownerSeg("owner", t.owner)}</div>
+    <div class="field"><label>Notiz</label><textarea name="note" rows="2">${esc(t.note||"")}</textarea></div>
+    <div class="actions"><button class="btn danger left" value="delete">Löschen</button><button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><button class="btn" value="ok">Speichern</button></div>`,
+  (val, f) => { if (val==="delete") return delItem(id);
+    setItem(id, { text:f.text.trim(), due:f.due||"", prio:!!f.prio, owner:f.owner||null, note:f.note.trim() }); });
+}
+function eventDialog(id){
+  const e = id ? S.items[id] : { title:"", date:UI.calSel, time:"", timeEnd:"", dateEnd:"", who:"both", note:"" };
+  dialog(`<h3>${id?"Termin bearbeiten":"Neuer gemeinsamer Termin"}</h3>
+    <div class="field"><label>Titel</label><input type="text" name="title" value="${esc(e.title)}" required></div>
+    <div class="two"><div class="field"><label>Datum</label><input type="date" name="date" value="${esc(e.date)}" required></div>
+    <div class="field"><label>bis (mehrtägig, optional)</label><input type="date" name="dateEnd" value="${esc(e.dateEnd||"")}"></div></div>
+    <div class="two"><div class="field"><label>von (leer = ganztägig)</label><input type="time" name="time" value="${esc(e.time||"")}"></div>
+    <div class="field"><label>bis</label><input type="time" name="timeEnd" value="${esc(e.timeEnd||"")}"></div></div>
+    <div class="field"><label>Für wen?</label>${ownerSeg("who", e.who)}</div>
+    <div class="field"><label>Ort / Notiz</label><input type="text" name="note" value="${esc(e.note||"")}"></div>
+    <div class="actions">${id?`<button class="btn danger left" value="delete">Löschen</button>`:""}<button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><button class="btn" value="ok">Speichern</button></div>`,
+  (val, f) => {
+    if (val==="delete") return delItem(id);
+    const data = { title:f.title.trim(), date:f.date, dateEnd:f.time ? "" : (f.dateEnd && f.dateEnd > f.date ? f.dateEnd : ""), time:f.time, timeEnd:f.time?f.timeEnd:"", who:f.who||"both", note:f.note.trim() };
+    if (id) setItem(id, data); else setItem("e-"+uid(), { type:"event", created:now(), ...data });
+    UI.calSel = data.date; saveUI();
+  });
+}
+
+function whoAmIDialog(first){
+  const p = P();
+  dialog(`<h3>${first?"Willkommen! 👋":"Personen"}</h3>
+    ${first?`<p style="margin:0 0 12px;color:var(--muted);font-size:14px">Wer benutzt dieses Gerät? Die Namen könnt ihr jederzeit ändern.</p>`:""}
+    <div class="two"><div class="field"><label>Person 1</label><input type="text" name="na" value="${esc(p.a.name)}" required></div>
+    <div class="field"><label>Farbe</label><input type="color" name="ca" value="${esc(p.a.color)}" style="height:42px;padding:4px"></div></div>
+    <div class="two"><div class="field"><label>Person 2</label><input type="text" name="nb" value="${esc(p.b.name)}" required></div>
+    <div class="field"><label>Farbe</label><input type="color" name="cb" value="${esc(p.b.color)}" style="height:42px;padding:4px"></div></div>
+    <div class="field"><label>Ich bin auf diesem Gerät</label><div class="seg">
+      <label><input type="radio" name="me" value="a" ${CFG.me!=="b"?"checked":""}><span>Person 1</span></label>
+      <label><input type="radio" name="me" value="b" ${CFG.me==="b"?"checked":""}><span>Person 2</span></label></div></div>
+    <div class="actions">${first?"":`<button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button>`}<button class="btn" value="ok">Speichern</button></div>`,
+  (val, f) => {
+    CFG.me = f.me; saveCfg();
+    const changed = f.na!==p.a.name || f.nb!==p.b.name || f.ca!==p.a.color || f.cb!==p.b.color;
+    if (changed) S.meta = { u:now(), people:{ a:{ name:f.na.trim()||"Person 1", color:f.ca }, b:{ name:f.nb.trim()||"Person 2", color:f.cb } } };
+    commit();
+  }, { noFocus:true });
+}
+
+function settingsDialog(){
+  const tok = !!load(LS.tok, null), file = !!(CFG.driveId && CFG.itemId);
+  const outlook = S.cal[CFG.me+":outlook"], ics = S.cal[CFG.me+":ics"];
+  dialog(`<h3>Einstellungen</h3>
+  <div class="set-sec"><h4>👥 Personen</h4>
+    <p>${esc(pname("a"))} &amp; ${esc(pname("b"))} – dieses Gerät gehört <b>${esc(pname(CFG.me))}</b>.</p>
+    <div class="btns"><button class="btn sec sm" data-click="people">Namen, Farben, „Ich bin“</button></div></div>
+
+  <div class="set-sec"><h4>☁️ Gemeinsame Daten (OneDrive)</h4>
+    <div class="status-line"><i class="${tok?"ok":""}"></i>${tok ? "Angemeldet" + (CFG.account?" als "+esc(CFG.account):"") : "Nicht angemeldet"}</div>
+    <div class="status-line"><i class="${file?"ok":""}"></i>${file ? "Gemeinsame Datei verbunden" : "Keine gemeinsame Datei verbunden"}</div>
+    <div class="field"><label>Client-ID (aus der Azure-App-Registrierung)</label><input name="clientId" value="${esc(CFG.clientId)}" placeholder="z. B. 1a2b3c4d-…" autocomplete="off" spellcheck="false"></div>
+    <div class="btns">
+      ${tok ? `<button class="btn sec sm" data-click="logout">Abmelden</button>` : `<button class="btn sm" data-click="login">Mit Microsoft anmelden</button>`}
+      ${tok && !file ? `<button class="btn sm" data-click="create">Neue gemeinsame Datei anlegen</button>` : ""}
+      ${tok && file ? `<button class="btn sec sm" data-click="invite">Partner:in einladen</button>` : ""}
+      ${tok ? `<button class="btn sec sm" data-click="link">${file?"Andere Datei verbinden":"Mit Einladungslink verbinden"}</button>` : ""}
+    </div>
+    <p style="margin-top:10px">Eine Person legt die Datei an und lädt die andere ein. Die andere Person fügt den Link aus der Einladungs-Mail bei „Mit Einladungslink verbinden“ ein.</p></div>
+
+  <div class="set-sec"><h4>📅 Kalender von ${esc(pname(CFG.me))}</h4>
+    <p>${outlook ? `Outlook: ${outlook.events.length} Termine, Stand ${fmtShort(outlook.u)}` : "Outlook noch nicht eingespeist"}${ics ? ` · Datei: ${ics.events.length} Termine` : ""}</p>
+    <div class="btns">
+      ${tok ? `<button class="btn sm" data-click="outlook">Outlook-Kalender einspeisen</button>` : ""}
+      <button class="btn sec sm" data-click="ics">.ics-Datei importieren (Google, Apple …)</button>
+      ${outlook||ics ? `<button class="btn ghost sm" data-click="calRemove">Meine Kalender entfernen</button>` : ""}
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px"><input type="checkbox" name="outlookAuto" ${CFG.outlookAuto?"checked":""}> Outlook automatisch alle 30 Min. aktualisieren</label></div>
+
+  <div class="set-sec"><h4>🍲 Rezept-Import</h4>
+    <p>Rezepte aus Links werden über einen Abruf-Dienst geladen. Ohne Eintrag nutzt die App öffentliche Dienste. Zuverlässiger ist ein eigener (siehe Anleitung).</p>
+    <div class="field"><label>Eigener Abruf-Dienst (optional)</label><input name="proxy" value="${esc(CFG.proxy||"")}" placeholder="https://rezepte.dein-name.workers.dev/?url={url}" autocomplete="off" spellcheck="false"></div></div>
+
+  <div class="set-sec"><h4>💾 Daten</h4>
+    <div class="btns"><button class="btn sec sm" data-click="export">Backup herunterladen</button><button class="btn sec sm" data-click="import">Backup einspielen</button>
+    <button class="btn ghost sm" data-click="seed">Beispiel-Routinen laden</button></div></div>
+
+  <div class="actions"><button class="btn" value="ok">Fertig</button></div>`,
+  (val, f) => { saveSettings(f); render(); scheduleSync(100); },
+  {
+    noFocus:true,
+    people: f => { saveSettings(Object.fromEntries(new FormData(f))); $("#dlg").close(); whoAmIDialog(false); },
+    login: f => { saveSettings(Object.fromEntries(new FormData(f))); login(); },
+    logout: () => { $("#dlg").close(); logout(); },
+    create: async () => { try { await createSharedFile(); $("#dlg").close(); toast("Gemeinsame Datei angelegt. Jetzt Partner:in einladen."); settingsDialog(); } catch(e){ toast(e.message); } },
+    invite: () => { const m = prompt("E-Mail-Adresse (Microsoft-Konto) deines Partners / deiner Partnerin:"); if (!m) return;
+      invitePartner(m.trim()).then(()=>toast("Einladung verschickt ✉️")).catch(e=>toast("Einladen fehlgeschlagen: "+e.message)); },
+    link: async () => { const l = prompt("Link aus der Einladungs-Mail (oder OneDrive-Freigabelink zur Datei haushalt.json) einfügen:"); if (!l) return;
+      if (!confirm("Die Daten auf diesem Gerät werden durch die der gemeinsamen Datei ersetzt. Weiter?")) return;
+      try { await connectByLink(l); $("#dlg").close(); toast("Verbunden ✓"); } catch(e){ toast("Verbinden fehlgeschlagen: "+e.message); } },
+    outlook: async () => { if (!CFG.me) return toast("Bitte zuerst festlegen, wer du bist."); try { await importOutlook(false); $("#dlg").close(); UI.tab="kalender"; saveUI(); render(); } catch(e){ toast("Outlook: "+e.message); } },
+    ics: () => $("#fileIcs").click(),
+    calRemove: () => { for (const k of [CFG.me+":outlook", CFG.me+":ics"]) if (S.cal[k]) S.cal[k] = { u:now(), del:true, events:[] }; commit(); $("#dlg").close(); toast("Entfernt."); },
+    export: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));
+      a.download = `haushalt-backup-${ymd(new Date())}.json`; a.click(); },
+    import: () => $("#fileJson").click(),
+    seed: () => { const fresh = emptyState(true); let n=0; for (const [k,v] of Object.entries(fresh.items)) if (!S.items[k] || S.items[k].del){ S.items[k] = { ...v, u:now() }; n++; } commit(); toast(n ? `${n} Routinen ergänzt.` : "Alle Beispiel-Routinen sind schon da."); },
+  });
+}
+function saveSettings(f){
+  if ("clientId" in f){ const c = (f.clientId||"").trim(); if (c !== CFG.clientId){ CFG.clientId = c; localStorage.removeItem(LS.tok); } }
+  CFG.outlookAuto = !!f.outlookAuto;
+  if ("proxy" in f) CFG.proxy = (f.proxy||"").trim();
+  saveCfg();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab){ UI.tab = tab.dataset.tab; saveUI(); render(); window.scrollTo(0,0); return; }
+  const el = e.target.closest("[data-action]"); if (!el) return;
+  const id = el.dataset.id, a = el.dataset.action;
+  const it = id ? S.items[id] : null;
+  switch (a){
+    case "settings": settingsDialog(); break;
+    case "sync": { const st = el.dataset.state; if (st==="login") login(); else if (st==="local"||st==="nofile") settingsDialog(); else sync(); break; }
+    case "filter": UI[el.dataset.key] = el.dataset.v; saveUI(); render(); break;
+    case "toggleCur": toggleDone(id, FREQ[it.freq].key(new Date())); break;
+    case "toggleCell": toggleDone(id, el.dataset.k); break;
+    case "expand": UI.open[id] = !UI.open[id]; saveUI(); render(); break;
+    case "cycleOwner": setItem(id, { owner: ownerCycle(it.owner) }); break;
+    case "addRoutine": routineDialog(null, el.dataset.freq); break;
+    case "editRoutine": routineDialog(id); break;
+    case "shopToggle": setItem(id, { done:!it.done, doneAt:now() }); break;
+    case "shopEdit": shopDialog(id); break;
+    case "shopClear": for (const x of items("shop").filter(x=>x.done)) S.items[x.id] = { ...S.items[x.id], del:true, u:now() }; commit(); break;
+    case "todoToggle": setItem(id, { done:!it.done, doneAt:now(), doneBy:CFG.me }); break;
+    case "todoPrio": setItem(id, { prio:!it.prio }); break;
+    case "todoOwner": setItem(id, { owner: ownerCycle(it.owner) }); break;
+    case "todoEdit": todoDialog(id); break;
+    case "todoShowDone": UI.showDoneTodos = !UI.showDoneTodos; saveUI(); render(); break;
+    case "todoClear": for (const x of items("todo").filter(x=>x.done)) S.items[x.id] = { ...S.items[x.id], del:true, u:now() }; commit(); break;
+    case "calNav": { const r = UI.calMonth ? parseYmd(UI.calMonth) : new Date(); r.setDate(1); r.setMonth(r.getMonth() + +el.dataset.n); UI.calMonth = ymd(r); saveUI(); render(); break; }
+    case "calToday": UI.calMonth = null; UI.calSel = ymd(new Date()); saveUI(); render(); break;
+    case "calSel": UI.calSel = el.dataset.d; saveUI(); render(); break;
+    case "addEvent": eventDialog(null); break;
+    case "editEvent": eventDialog(id); break;
+    case "addRecipe": recipeDialog(null); break;
+    case "importRecipe": importDialog(""); break;
+    case "editRecipe": recipeDialog(id); break;
+    case "openRecipe": UI.recipe = id; saveUI(); render(); window.scrollTo(0,0); break;
+    case "closeRecipe": UI.recipe = null; saveUI(); render(); break;
+    case "recipeFav": setItem(id, { fav:!it.fav }); break;
+    case "rServ": { UI.rServ = UI.rServ || {}; const base = +it.servings || 2; UI.rServ[id] = Math.max(1, Math.min(40, (UI.rServ[id]||base) + +el.dataset.n)); saveUI(); render(); break; }
+    case "rIng": { UI.rOff = UI.rOff || {}; const o = new Set(UI.rOff[id]||[]); const i = +el.dataset.i; o.has(i) ? o.delete(i) : o.add(i); UI.rOff[id] = [...o]; saveUI(); render(); break; }
+    case "rAll": { UI.rOff = UI.rOff || {}; UI.rOff[id] = (UI.rOff[id]||[]).length ? [] : ingLines(it).map((_,i)=>i); saveUI(); render(); break; }
+    case "rToShop": recipeToShop(id); break;
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "rSearch") return;
+  const q = e.target.value.trim().toLowerCase(); let shown = 0;
+  document.querySelectorAll(".rcard").forEach(c => { const ok = !q || q.split(/\s+/).every(w => c.dataset.hay.includes(w)); c.hidden = !ok; if (ok) shown++; });
+  $("#rNone").hidden = !!shown;
+});
+document.addEventListener("submit", e => {
+  const f = e.target; if (!f.dataset.form) return;
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f)); const text = (d.text||"").trim(); if (!text) return;
+  if (f.dataset.form === "shop"){
+    const parts = text.split(/\s*[,;]\s*/).filter(Boolean);     // "Milch, Eier, Brot" -> 3 Einträge
+    parts.forEach((t,i) => S.items["s-"+uid()+i] = { type:"shop", text:t, cat:d.cat||guessCat(t), done:false, by:CFG.me||"a", created:now()+i, u:now() });
+  } else if (f.dataset.form === "todo"){
+    S.items["t-"+uid()] = { type:"todo", text, owner:d.owner||null, due:d.due||"", prio:false, done:false, by:CFG.me||"a", created:now(), u:now() };
+  }
+  f.reset(); commit();
+  const inp = $(`form[data-form="${f.dataset.form}"] input[name=text]`); if (inp) inp.focus();
+});
+$("#fileIcs").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  if (!CFG.me) return toast("Bitte zuerst festlegen, wer du bist.");
+  try { const evs = parseICS(await file.text()); S.cal[CFG.me+":ics"] = { u:now(), events:evs, src:"Kalenderdatei" }; commit();
+    $("#dlg").open && $("#dlg").close(); UI.tab = "kalender"; saveUI(); render(); toast(`${evs.length} Termine importiert.`); }
+  catch(err){ toast("Datei konnte nicht gelesen werden."); }
+});
+$("#fileJson").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  try { const data = JSON.parse(await file.text()); if (!data.items) throw 0;
+    if (!confirm("Backup mit den aktuellen Daten zusammenführen?")) return;
+    const bumped = JSON.parse(JSON.stringify(data)); const t = now();
+    for (const m of ["items","done","cal"]) for (const v of Object.values(bumped[m]||{})) v.u = t;
+    S = merge(S, bumped).state; commit(); $("#dlg").open && $("#dlg").close(); toast("Backup eingespielt.");
+  } catch { toast("Keine gültige Backup-Datei."); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ render(); scheduleSync(200); } });
+window.addEventListener("online", () => scheduleSync(200));
+setInterval(() => { if (!document.hidden) sync(); }, 30000);
+
+/* ---------- start ---------- */
+(async function init(){
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+  await handleRedirect();
+  { const q = new URLSearchParams(location.search);
+    if (q.has("share")){ history.replaceState(null, "", redirectUri());
+      const shared = [q.get("url"), q.get("text"), q.get("title")].filter(Boolean).join(" ");
+      const link = (shared.match(/https?:\/\/\S+/)||[""])[0];
+      if (link){ UI.tab = "rezepte"; saveUI(); setTimeout(()=>importDialog(link), 300); } } }
+  render();
+  if (!CFG.me) whoAmIDialog(true);
+  sync();
+})();
+</script>
+</body>
+</html>
