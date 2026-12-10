@@ -235,16 +235,18 @@ const weeksInYear = y => isoWeek(new Date(y,11,28)).w;
 const FREQ = {
   daily:    { label:"täglich",        days:1,   key:d=>ymd(d) },
   weekly:   { label:"wöchentlich",    days:7,   key:d=>{const w=isoWeek(d);return `${w.y}-W${pad(w.w)}`;} },
+  biweekly: { label:"zweiwöchentlich",days:14,  key:d=>{const w=isoWeek(d);return `${w.y}-B${pad(Math.ceil(w.w/2))}`;} },
   monthly:  { label:"monatlich",      days:31,  key:d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}` },
   quarterly:{ label:"vierteljährlich",days:92,  key:d=>`${d.getFullYear()}-Q${Math.floor(d.getMonth()/3)+1}` },
   halfyear: { label:"halbjährlich",   days:183, key:d=>`${d.getFullYear()}-H${d.getMonth()<6?1:2}` },
   yearly:   { label:"jährlich",       days:366, key:d=>`${d.getFullYear()}` },
 };
-const FREQ_ORDER = ["daily","weekly","monthly","quarterly","halfyear","yearly"];
+const FREQ_ORDER = ["daily","weekly","biweekly","monthly","quarterly","halfyear","yearly"];
 function shiftPeriod(freq, d, n){
   const x = new Date(d);
   if (freq==="daily") x.setDate(x.getDate()+n);
   else if (freq==="weekly") x.setDate(x.getDate()+7*n);
+  else if (freq==="biweekly") x.setDate(x.getDate()+14*n);
   else { const m = {monthly:1,quarterly:3,halfyear:6,yearly:12}[freq]; x.setDate(1); x.setMonth(x.getMonth()+m*n); }
   return x;
 }
@@ -255,6 +257,9 @@ function gridCells(freq, ref){
     return Array.from({length:n},(_,i)=>{const d=new Date(y,ref.getMonth(),i+1);return {key:ymd(d),label:i+1,date:d};}); }
   if (freq==="weekly"){ const wy = isoWeek(ref).y; const n = weeksInYear(wy);
     return Array.from({length:n},(_,i)=>({key:`${wy}-W${pad(i+1)}`,label:i+1,idx:i+1})); }
+  if (freq==="biweekly"){ const wy = isoWeek(ref).y; const n = Math.ceil(weeksInYear(wy)/2);
+    return Array.from({length:n},(_,i)=>{ const a = 2*i+1, b = Math.min(2*i+2, weeksInYear(wy));
+      return {key:`${wy}-B${pad(i+1)}`,label:a===b?`KW ${a}`:`KW ${a}–${b}`,idx:i+1,wide:true}; }); }
   if (freq==="monthly") return Array.from({length:12},(_,i)=>({key:`${y}-${pad(i+1)}`,label:i+1,idx:i+1}));
   if (freq==="quarterly") return [1,2,3,4].map(i=>({key:`${y}-Q${i}`,label:`Q${i}`,idx:i,wide:true}));
   if (freq==="halfyear") return [1,2].map(i=>({key:`${y}-H${i}`,label:`${i}. Halbjahr`,idx:i,wide:true}));
@@ -385,7 +390,8 @@ function setStatus(s, extra){
   p.dataset.state = s;
 }
 async function sync(){
-  if (!CFG.clientId){ setStatus("local"); return; }
+  if (await refreshSubs(false).catch(()=>0)) render();
+  if (!CFG.clientId){ setStatus("local"); store(LS.state, S); return; }
   if (!load(LS.tok,null)){ setStatus("login"); return; }
   if (!CFG.driveId || !CFG.itemId){ setStatus("nofile"); return; }
   if (!navigator.onLine){ setStatus("offline"); return; }
@@ -483,9 +489,21 @@ function parseICS(text){
       out.push({ t:ev.SUMMARY||"(ohne Titel)", s:ymd(st), e:ymd(e2), ad:true, loc:ev.LOCATION||"" }); }
     else out.push({ t:ev.SUMMARY||"(ohne Titel)", s:localStr(st), e:localStr(en), ad:false, loc:ev.LOCATION||"" });
   };
+  const all = [];
   for (const line of lines){
     if (line === "BEGIN:VEVENT"){ ev = { EXDATE:[] }; continue; }
-    if (line === "END:VEVENT" && ev){
+    if (line === "END:VEVENT" && ev){ all.push(ev); ev = null; continue; }
+    if (!ev) continue;
+    const i = line.indexOf(":"); if (i < 0) continue;
+    const key = line.slice(0,i).split(";")[0].toUpperCase(); const val = line.slice(i+1);
+    if (key === "EXDATE") ev.EXDATE.push(...val.split(","));
+    else if (!(key in ev)) ev[key] = val;
+  }
+  // geänderte Einzeltermine einer Serie (RECURRENCE-ID) ersetzen die ursprünglichen Termine
+  const overrides = {};
+  for (const e of all) if (e["RECURRENCE-ID"] && e.UID) (overrides[e.UID] ||= new Set()).add(e["RECURRENCE-ID"].slice(0,8));
+  for (ev of all){
+    {
       const ds = ev.DTSTART && parseDT(ev.DTSTART);
       if (ds && ev.STATUS !== "CANCELLED"){
         let de = ev.DTEND && parseDT(ev.DTEND);
@@ -497,7 +515,7 @@ function parseICS(text){
           const r = Object.fromEntries(ev.RRULE.split(";").map(p=>p.split("=")));
           const iv = +(r.INTERVAL||1); const count = r.COUNT ? +r.COUNT : Infinity;
           const until = r.UNTIL ? parseDT(r.UNTIL.length===8 ? r.UNTIL : r.UNTIL)?.d : null;
-          const ex = new Set(ev.EXDATE.map(x=>x.slice(0,8)));
+          const ex = new Set([...ev.EXDATE.map(x=>x.slice(0,8)), ...(overrides[ev.UID] || [])]);
           const byday = r.BYDAY ? r.BYDAY.split(",").map(x=>["SU","MO","TU","WE","TH","FR","SA"].indexOf(x.slice(-2))) : null;
           let n = 0, guard = 0; let cur = new Date(ds.d);
           const emit = d => { n++; const k = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
@@ -523,23 +541,74 @@ function parseICS(text){
           }
         }
       }
-      ev = null; continue;
     }
-    if (!ev) continue;
-    const i = line.indexOf(":"); if (i < 0) continue;
-    const key = line.slice(0,i).split(";")[0].toUpperCase(); const val = line.slice(i+1);
-    if (key === "EXDATE") ev.EXDATE.push(...val.split(","));
-    else if (!(key in ev)) ev[key] = val;
   }
   return out;
 }
 function allEvents(){
   const list = [];
   for (const e of items("event")) list.push({ t:e.title, s:e.time ? `${e.date}T${e.time}` : e.date, e:e.time ? `${e.date}T${e.timeEnd||e.time}` : (e.dateEnd||e.date), ad:!e.time, who:e.who, loc:e.note||"", id:e.id, src:"Gemeinsam" });
-  for (const [k,v] of Object.entries(S.cal)){ if (v.del || !v.events) continue; const who = k.split(":")[0];
+  for (const [k,v] of Object.entries(S.cal)){ if (v.del || !v.events) continue; const who = v.who || k.split(":")[0];
     for (const e of v.events) list.push(Object.assign({ who, src:v.src }, e)); }
   return list;
 }
+/* Kalender-Abos: Google (Privatadresse im iCal-Format), iPhone/iCloud (öffentlicher Kalender), Outlook.com-ICS … */
+const subs = () => Object.entries(S.cal).filter(([k,v]) => k.startsWith("sub:") && !v.del).map(([k,v]) => ({ key:k, ...v }));
+const normCalUrl = u => u.trim().replace(/^webcal:\/\//i, "https://");
+async function fetchCalendar(url){
+  if (!CFG.proxy) throw new Error("Für Kalender-Abos bitte zuerst den eigenen Abruf-Dienst eintragen (⚙︎ → Abruf-Dienst).");
+  const target = CFG.proxy.includes("{url}") ? CFG.proxy.replace("{url}", encodeURIComponent(url)) : CFG.proxy + encodeURIComponent(url);
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 20000);
+  try {
+    const r = await fetch(target, { signal:ctl.signal, cache:"no-store" });
+    const txt = await r.text();
+    if (!r.ok || !txt.includes("BEGIN:VCALENDAR")) throw new Error(r.ok ? "Unter diesem Link liegt kein Kalender." : `Kalender nicht erreichbar (HTTP ${r.status}).`);
+    return txt;
+  } catch(e){ throw e.name === "AbortError" ? new Error("Zeitüberschreitung beim Laden des Kalenders.") : e; }
+  finally { clearTimeout(t); }
+}
+let subsBusy = false;
+async function refreshSubs(force, onlyKey){
+  if (subsBusy || !CFG.proxy || !navigator.onLine) return 0;
+  subsBusy = true; let n = 0;
+  try {
+    for (const sb of subs()){
+      if (onlyKey && sb.key !== onlyKey) continue;
+      if (!force && now() - (sb.u||0) < 30*60e3) continue;
+      try { const evs = parseICS(await fetchCalendar(sb.url));
+        S.cal[sb.key] = { ...S.cal[sb.key], events:evs, u:now(), err:"" }; n++; }
+      catch(e){ if (force) throw e; }
+    }
+    if (n) store(LS.state, S);
+  } finally { subsBusy = false; }
+  return n;
+}
+function subDialog(){
+  dialog(`<h3>Kalender-Abo hinzufügen</h3>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:14px">Fügt einen Kalender per Link hinzu, z. B. Google-Kalender oder den iPhone-Kalender deines Partners. Die Termine aktualisieren sich danach alle 30 Minuten von selbst.</p>
+    <div class="field"><label>Name</label><input type="text" name="name" placeholder="z. B. Google Coralie, iPhone Partner" required maxlength="40"></div>
+    <div class="field"><label>Wessen Kalender?</label>${ownerSeg("who", CFG.me || "a").replace('<label><input type="radio" name="who" value="" ','<label hidden><input type="radio" name="who" value="" ')}</div>
+    <div class="field"><label>Kalender-Link (beginnt mit https:// oder webcal://)</label><input type="text" name="url" inputmode="url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" spellcheck="false" required></div>
+    <details style="font-size:13.5px;color:var(--muted);margin-bottom:6px"><summary style="cursor:pointer;color:var(--blue)">Wo finde ich den Link?</summary>
+      <p style="margin:8px 0 4px"><b>Google:</b> calendar.google.com am Computer öffnen → ⚙︎ Einstellungen → links den Kalender anklicken → „Kalender integrieren“ → <i>Privatadresse im iCal-Format</i> kopieren.</p>
+      <p style="margin:4px 0"><b>iPhone (iCloud):</b> Kalender-App → unten „Kalender“ → ⓘ neben dem Kalender → „Öffentlicher Kalender“ einschalten → „Link teilen…“ → „Kopieren“. Funktioniert für iCloud-Kalender, nicht für „Auf meinem iPhone“.</p></details>
+    <p id="subState" style="margin:0;font-size:13.5px;color:var(--muted)"></p>
+    <div class="actions"><button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><button class="btn" value="ok">Hinzufügen</button></div>`,
+  async (val, f, form) => {
+    const st = $("#subState"), btn = form.querySelector('.btn[value=ok]');
+    const url = normCalUrl(f.url);
+    if (!/^https:\/\//i.test(url)){ st.textContent = "Bitte einen Link mit https:// oder webcal:// einfügen."; return false; }
+    if (subs().some(x => x.url === url)){ st.textContent = "Dieser Kalender ist schon abonniert."; return false; }
+    st.style.color = ""; st.textContent = "Kalender wird geladen…"; btn.disabled = true;
+    try {
+      const evs = parseICS(await fetchCalendar(url));
+      S.cal["sub:"+uid()] = { u:now(), url, src:f.name.trim() || "Kalender", who:f.who || CFG.me || "a", events:evs };
+      commit(); toast(`${evs.length} Termine aus „${f.name.trim()}“ übernommen.`);
+      UI.tab = "kalender"; saveUI(); render();
+    } catch(e){ st.textContent = e.message; st.style.color = "#b5462a"; btn.disabled = false; return false; }
+  });
+}
+
 function eventsOn(day, list){
   return list.filter(e => e.s.slice(0,10) <= day && (e.e||e.s).slice(0,10) >= day)
              .sort((a,b)=> (a.ad===b.ad ? a.s.localeCompare(b.s) : a.ad ? -1 : 1));
@@ -744,8 +813,8 @@ function viewKalender(){
     agenda += `</div>`;
   }
   h += agenda;
-  const srcs = Object.entries(S.cal).filter(([,v])=>!v.del).map(([k,v])=>`${pname(k.split(":")[0])}: ${v.src} (${fmtShort(v.u)})`);
-  h += `<p class="hint">${srcs.length ? "Eingespeist: " + esc(srcs.join(" · ")) + ". " : ""}Kalender verbinden: ⚙︎ → Kalender. Gemeinsame Termine legt ihr hier mit „＋“ an.</p>`;
+  const srcs = Object.entries(S.cal).filter(([,v])=>!v.del).map(([k,v])=>`${pname(v.who || k.split(":")[0])}: ${v.src} (${fmtShort(v.u)})`);
+  h += `<p class="hint">${srcs.length ? "Eingespeist: " + esc(srcs.join(" · ")) + ". " : ""}Kalender verbinden: ⚙︎ → Outlook oder Kalender-Abos (Google, iPhone). Gemeinsame Termine legt ihr hier mit „＋“ an.</p>`;
   return h;
 }
 
@@ -967,7 +1036,7 @@ function dialog(html, onSubmit, opts={}){
     try { const r = await onSubmit(val, Object.fromEntries(new FormData(f)), f); if (r !== false) d.close(); }
     catch(e){ toast(e.message || String(e)); }
   });
-  d.querySelectorAll("[data-click]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); opts[b.dataset.click]?.(f); }));
+  d.querySelectorAll("[data-click]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); opts[b.dataset.click]?.(f, b); }));
   d.showModal();
   const first = f.querySelector("input[type=text],input:not([type]),textarea"); if (first && !opts.noFocus) setTimeout(()=>first.focus(), 50);
 }
@@ -1072,13 +1141,22 @@ function settingsDialog(){
     <p>${outlook ? `Outlook: ${outlook.events.length} Termine, Stand ${fmtShort(outlook.u)}` : "Outlook noch nicht eingespeist"}${ics ? ` · Datei: ${ics.events.length} Termine` : ""}</p>
     <div class="btns">
       ${tok ? `<button class="btn sm" data-click="outlook">Outlook-Kalender einspeisen</button>` : ""}
-      <button class="btn sec sm" data-click="ics">.ics-Datei importieren (Google, Apple …)</button>
+      <button class="btn sec sm" data-click="ics">.ics-Datei einmalig importieren</button>
       ${outlook||ics ? `<button class="btn ghost sm" data-click="calRemove">Meine Kalender entfernen</button>` : ""}
     </div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px"><input type="checkbox" name="outlookAuto" ${CFG.outlookAuto?"checked":""}> Outlook automatisch alle 30 Min. aktualisieren</label></div>
 
-  <div class="set-sec"><h4>🍲 Rezept-Import</h4>
-    <p>Rezepte aus Links werden über einen Abruf-Dienst geladen. Ohne Eintrag nutzt die App öffentliche Dienste. Zuverlässiger ist ein eigener (siehe Anleitung).</p>
+  <div class="set-sec"><h4>🔗 Kalender-Abos (Google, iPhone …)</h4>
+    <p>Abonnierte Kalender sehen ${esc(pname("a"))} und ${esc(pname("b"))} beide. Sie aktualisieren sich alle 30 Minuten.${CFG.proxy ? "" : " <b>Dafür braucht es den eigenen Abruf-Dienst</b> (Feld unten), damit eure privaten Kalender-Links nicht über fremde Dienste laufen."}</p>
+    ${subs().length ? `<div class="card" style="box-shadow:none;border:1px solid var(--line);margin-bottom:10px">${subs().map(sb=>`<div class="row" style="min-height:46px">
+      <span class="who" style="background:${pcolor(sb.who)}">${esc(pname(sb.who)[0]||"?")}</span>
+      <div class="main"><div class="title">${esc(sb.src)}</div><div class="sub">${sb.events?.length||0} Termine · Stand ${fmtShort(sb.u)} ${new Date(sb.u).getHours()}:${pad(new Date(sb.u).getMinutes())}</div></div>
+      <button class="btn ghost sm" data-click="subRefresh" data-key="${esc(sb.key)}">↻</button>
+      <button class="btn ghost sm" data-click="subRemove" data-key="${esc(sb.key)}">✕</button></div>`).join("")}</div>` : ""}
+    <div class="btns"><button class="btn sm" data-click="subAdd">＋ Kalender-Abo hinzufügen</button></div></div>
+
+  <div class="set-sec"><h4>🌐 Abruf-Dienst (Rezept-Import &amp; Kalender-Abos)</h4>
+    <p>Rezeptseiten und Kalender-Links werden über diesen Dienst geladen (Einrichtung: Anleitung Abschnitt 7). Rezepte gehen zur Not auch ohne – dann über öffentliche Dienste.</p>
     <div class="field"><label>Eigener Abruf-Dienst (optional)</label><input name="proxy" value="${esc(CFG.proxy||"")}" placeholder="https://rezepte.dein-name.workers.dev/?url={url}" autocomplete="off" spellcheck="false"></div></div>
 
   <div class="set-sec"><h4>💾 Daten</h4>
@@ -1100,6 +1178,12 @@ function settingsDialog(){
       try { await connectByLink(l); $("#dlg").close(); toast("Verbunden ✓"); } catch(e){ toast("Verbinden fehlgeschlagen: "+e.message); } },
     outlook: async () => { if (!CFG.me) return toast("Bitte zuerst festlegen, wer du bist."); try { await importOutlook(false); $("#dlg").close(); UI.tab="kalender"; saveUI(); render(); } catch(e){ toast("Outlook: "+e.message); } },
     ics: () => $("#fileIcs").click(),
+    subAdd: f => { saveSettings(Object.fromEntries(new FormData(f))); $("#dlg").close(); subDialog(); },
+    subRefresh: async (f, b) => { saveSettings(Object.fromEntries(new FormData(f))); b.disabled = true; b.textContent = "…";
+      try { await refreshSubs(true, b.dataset.key); commit(); toast("Kalender aktualisiert ✓"); $("#dlg").close(); settingsDialog(); }
+      catch(e){ toast(e.message); b.disabled = false; b.textContent = "↻"; } },
+    subRemove: (f, b) => { const sb = S.cal[b.dataset.key]; if (!sb) return;
+      S.cal[b.dataset.key] = { u:now(), del:true, events:[] }; commit(); toast(`„${sb.src}“ entfernt.`); $("#dlg").close(); settingsDialog(); },
     calRemove: () => { for (const k of [CFG.me+":outlook", CFG.me+":ics"]) if (S.cal[k]) S.cal[k] = { u:now(), del:true, events:[] }; commit(); $("#dlg").close(); toast("Entfernt."); },
     export: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));
       a.download = `haushalt-backup-${ymd(new Date())}.json`; a.click(); },

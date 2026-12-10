@@ -30,8 +30,12 @@ Du kannst dafür die **App-Registrierung vom Finanzplaner** verwenden:
 Danach synchronisiert die App alle 30 Sekunden, beim Öffnen und nach jeder Änderung. Wenn ihr beide gleichzeitig etwas ändert, gehen keine Einträge verloren, denn die App führt die Änderungen automatisch zusammen.
 
 ## 5. Kalender einspeisen
-- **Outlook / Microsoft-Kalender:** Tippe auf ⚙︎ → **Outlook-Kalender einspeisen**. Danach aktualisiert sich der Kalender automatisch alle 30 Minuten. Jede Person macht das auf ihrem eigenen Gerät, dann seht ihr beide Kalender in einer Ansicht, jeweils in der eigenen Farbe.
-- **Google- oder Apple-Kalender:** Exportiere den Kalender als `.ics`-Datei. Bei Google geht das unter Einstellungen → Importieren & Exportieren → Exportieren. Dann importierst du die Datei unter ⚙︎ → **.ics-Datei importieren**. Das ist eine Momentaufnahme, du musst den Import also bei Bedarf wiederholen.
+- **Outlook / Microsoft-Kalender:** Tippe auf ⚙︎ → **Outlook-Kalender einspeisen**. Danach aktualisiert sich der Kalender automatisch alle 30 Minuten.
+- **Google-Kalender und iPhone-Kalender:** Diese fügst du unter ⚙︎ → **Kalender-Abos → ＋ Kalender-Abo hinzufügen** per Link hinzu. Die Termine aktualisieren sich dann alle 30 Minuten von selbst, und ihr seht sie beide.
+  **Voraussetzung:** Unter ⚙︎ → **Abruf-Dienst** muss der eigene Cloudflare-Dienst aus Abschnitt 7 eingetragen sein. So laufen eure privaten Kalender-Links nicht über fremde Server.
+  - **Google:** Öffne calendar.google.com **am Computer** → ⚙︎ **Einstellungen** → links unter „Einstellungen für meine Kalender“ den Kalender anklicken → **Kalender integrieren** → **„Privatadresse im iCal-Format“** kopieren. Diese Adresse gibt dir Google nur am Computer, nicht in der Handy-App.
+  - **iPhone deines Partners (iCloud):** Er öffnet die Kalender-App → tippt unten auf **Kalender** → tippt auf ⓘ neben seinem Kalender → schaltet **„Öffentlicher Kalender“** ein → **„Link teilen…“ → „Kopieren“**. Den Link schickt er dir oder fügt ihn selbst in der App ein. Das funktioniert nur mit iCloud-Kalendern, nicht mit Kalendern „Auf meinem iPhone“. Wenn sein iPhone einen Google- oder Outlook-Kalender anzeigt, nehmt ihr stattdessen den Weg für Google oder Outlook.
+  - **Gut zu wissen:** Wer den Link hat, kann den Kalender lesen. Teilt ihn also nicht weiter. Bei Google kannst du die Privatadresse jederzeit zurücksetzen. Beim iPhone schaltet dein Partner „Öffentlicher Kalender“ einfach wieder aus.
 - **Gemeinsame Termine** legt ihr direkt im Kalender mit **＋** an.
 
 ## 6. Auf den Homescreen legen
@@ -40,17 +44,17 @@ Danach synchronisiert die App alle 30 Sekunden, beim Öffnen und nach jeder Änd
 
 Die App funktioniert auch offline. Änderungen werden synchronisiert, sobald wieder Internet da ist.
 
-## 7. Rezepte aus Links speichern
+## 7. Rezepte aus Links speichern & Abruf-Dienst
 Tippe unter **Rezepte → 🔗 Link** und füge den Link zu einem Rezept ein. Die App liest Name, Portionen, Dauer, Stichworte, Zutaten und Zubereitung automatisch aus und speichert das Rezept. Das klappt mit den meisten Rezeptseiten, zum Beispiel Chefkoch, Lecker, Kitchen Stories, EatSmarter und vielen Foodblogs. Diese Seiten hinterlegen ihre Rezepte in einem Standardformat. Bei Instagram, TikTok und Pinterest funktioniert es nicht.
 
 **Android:** Wenn die App auf dem Homescreen installiert ist, erscheint „Zuhause“ im **Teilen**-Menü. Du kannst einen Rezeptlink dann direkt aus dem Browser oder der Chefkoch-App teilen.
 
 **Wie der Abruf funktioniert:** Ein Browser darf fremde Webseiten nicht direkt auslesen. Deshalb holt ein kleiner Abruf-Dienst die Seite. Ohne Einstellung nutzt die App öffentliche, kostenlose Dienste. Über sie läuft nur der Rezeptlink, nicht eure Daten. Diese Dienste sind aber manchmal langsam oder nicht erreichbar.
 
-**Zuverlässiger: eigener Dienst bei Cloudflare (kostenlos, ca. 5 Minuten)**
+**Eigener Dienst bei Cloudflare (kostenlos, ca. 5 Minuten).** Für Rezepte ist er empfohlen, für Kalender-Abos ist er nötig.
 1. Erstelle ein kostenloses Konto auf dash.cloudflare.com. Gehe zu **Workers & Pages → Erstellen → Worker** und nenne ihn zum Beispiel `rezepte`.
 2. Klicke auf **Code bearbeiten**, ersetze den Code durch den Code unten und klicke auf **Bereitstellen**.
-3. Trage in der App unter ⚙︎ → **Rezept-Import** Folgendes ein: `https://rezepte.DEIN-NAME.workers.dev/?url={url}`
+3. Trage in der App unter ⚙︎ → **Abruf-Dienst** Folgendes ein: `https://rezepte.DEIN-NAME.workers.dev/?url={url}`
 
 ```js
 export default {
