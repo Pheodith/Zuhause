@@ -117,6 +117,28 @@ h2.sec button{border:0;background:none;color:var(--blue);font-size:13px;text-tra
 .ev:last-child{border-bottom:0}
 .ev .bar{width:4px;align-self:stretch;border-radius:4px}
 .ev .time{width:62px;flex:none;font-size:12.5px;color:var(--muted);padding-top:1px}
+.wk{overflow:hidden}
+.wk-row{display:grid;border-bottom:1px solid var(--line)}
+.wk-head{padding:6px 0 4px}
+.wk-dh{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0;color:var(--muted);font-size:11.5px}
+.wk-dh b{font-size:17px;color:var(--navy);width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font-weight:600}
+.wk-dh.today{color:var(--blue)}
+.wk-dh.today b{background:var(--blue);color:#fff}
+.wk-lbl{font-size:10.5px;color:var(--muted);text-align:right;padding:6px 6px 0 0}
+.wk-allc{display:flex;flex-direction:column;gap:2px;padding:3px 2px;border-left:1px solid var(--line);min-width:0}
+.wk-chip{border:0;border-radius:6px;color:#fff;font-size:11.5px;font-weight:600;padding:2px 5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-scroll{height:min(62vh,600px);overflow-y:auto;overscroll-behavior:contain}
+.wk-grid{display:grid;position:relative;background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 48px)}
+.wk-hours{position:relative}
+.wk-hours span{position:absolute;right:6px;transform:translateY(-50%);font-size:10.5px;color:var(--muted);background:#fff;padding:0 2px}
+.wk-col{position:relative;border-left:1px solid var(--line);cursor:pointer}
+.wk-col.today{background:rgba(74,143,214,.06)}
+.wk-ev{position:absolute;border:0;border-radius:7px;color:#fff;text-align:left;padding:3px 5px;overflow:hidden;display:flex;flex-direction:column;gap:1px;box-shadow:0 1px 3px rgba(22,50,79,.18);font-size:11.5px;line-height:1.25}
+.wk-ev b{font-weight:650;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:normal}
+@media(max-width:600px){.wk-ev{padding:2px 3px;font-size:10.5px}.wk-ev span{font-size:9.5px}}
+.wk-ev span{opacity:.9;font-size:10.5px}
+.wk-now{position:absolute;left:-1px;right:0;height:2px;background:var(--coral);pointer-events:none}
+.wk-now::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--coral)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:10px 4px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 /* dialog */
@@ -781,15 +803,96 @@ function viewTodos(){
   return h;
 }
 
-function viewKalender(){
+const HOUR_H = 48;
+if (!UI.calView) UI.calView = window.innerWidth < 600 ? "3day" : "week";
+const calDays = () => UI.calView === "3day" ? 3 : 7;
+function calStart(){
+  const sel = parseYmd(UI.calSel || ymd(new Date()));
+  if (UI.calView === "3day") return sel;
+  const d = new Date(sel); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return d;
+}
+function calHeader(title){
+  const v = UI.calView || "week";
+  return `<div class="cal-head"><h3>${title}</h3>
+    <button class="btn sec sm" data-action="calNav" data-n="-1" aria-label="zurück">‹</button>
+    <button class="btn sec sm" data-action="calToday">Heute</button>
+    <button class="btn sec sm" data-action="calNav" data-n="1" aria-label="weiter">›</button>
+    <button class="btn sm" data-action="addEvent" title="Neuer Termin">＋</button></div>
+    <div class="filters" style="margin-bottom:10px">${[["3day","3 Tage"],["week","Woche"],["month","Monat"]].map(([k,l])=>`<button class="${v===k?"on":""}" data-action="calView" data-v="${k}">${l}</button>`).join("")}</div>`;
+}
+function viewKalender(){ return (UI.calView === "month") ? viewMonthCal() : viewWeekCal(); }
+const legendHtml = () => `<div class="legend"><span><i style="background:${pcolor("a")}"></i>${esc(pname("a"))}</span><span><i style="background:${pcolor("b")}"></i>${esc(pname("b"))}</span><span><i style="background:${pcolor("both")}"></i>Gemeinsam</span></div>`;
+const toMin = s => +s.slice(11,13)*60 + +s.slice(14,16);
+
+function viewWeekCal(){
+  const n = calDays(), start = calStart(), today = ymd(new Date()), list = allEvents();
+  const days = Array.from({length:n}, (_,i)=>{ const d = new Date(start); d.setDate(start.getDate()+i); return d; });
+  const last = days[n-1];
+  const title = start.getMonth()===last.getMonth()
+    ? `${start.getDate()}.–${last.getDate()}. ${MON_S[last.getMonth()]} ${last.getFullYear()}`
+    : `${start.getDate()}. ${MON_S[start.getMonth()]} – ${last.getDate()}. ${MON_S[last.getMonth()]}`;
+  const kw = n===7 ? ` <span style="font-size:13px;color:var(--muted);font-weight:500">KW ${isoWeek(start).w}</span>` : "";
+  const cols = `52px repeat(${n}, minmax(0,1fr))`;
+  let h = calHeader(title + kw) + `<div class="card wk">`;
+  // day header
+  h += `<div class="wk-row wk-head" style="grid-template-columns:${cols}"><div></div>${days.map(d=>{ const k = ymd(d);
+    return `<button class="wk-dh ${k===today?"today":""}" data-action="calDay" data-d="${k}"><span>${WD[(d.getDay()+6)%7]}</span><b>${d.getDate()}</b></button>`; }).join("")}</div>`;
+  // all-day row
+  const allDay = days.map(d => eventsOn(ymd(d), list).filter(e=>e.ad));
+  if (allDay.some(a=>a.length)){
+    h += `<div class="wk-row wk-all" style="grid-template-columns:${cols}"><div class="wk-lbl">ganzt.</div>${allDay.map(a=>`<div class="wk-allc">${a.map(e=>
+      `<button class="wk-chip" style="background:${pcolor(e.who)}" ${evAttrs(e)}>${esc(e.t)}</button>`).join("")}</div>`).join("")}</div>`;
+  }
+  // time grid
+  h += `<div class="wk-scroll" id="wkScroll"><div class="wk-grid" style="grid-template-columns:${cols};height:${24*HOUR_H}px">
+    <div class="wk-hours">${Array.from({length:24},(_,i)=>`<span style="top:${i*HOUR_H}px">${i?pad(i)+":00":""}</span>`).join("")}</div>`;
+  const nowD = new Date(), nowMin = nowD.getHours()*60 + nowD.getMinutes();
+  for (const d of days){
+    const k = ymd(d);
+    // timed events, clipped to this day
+    const segs = list.filter(e => !e.ad && e.s.slice(0,10) <= k && (e.e||e.s).slice(0,10) >= k).map(e => {
+      const sm = e.s.slice(0,10) < k ? 0 : toMin(e.s);
+      let em = (e.e||e.s).slice(0,10) > k ? 1440 : toMin(e.e||e.s);
+      if (em <= sm) em = Math.min(1440, sm + 30);
+      return { e, sm, em };
+    }).sort((a,b)=>a.sm-b.sm || b.em-a.em);
+    // overlap columns
+    let group = [], groupEnd = -1; const out = [];
+    const flush = () => { const colsEnd = [];
+      for (const g of group){ let c = colsEnd.findIndex(x => x <= g.sm); if (c < 0){ c = colsEnd.length; colsEnd.push(0); } colsEnd[c] = g.em; g.col = c; }
+      for (const g of group){ g.n = colsEnd.length; out.push(g); } group = []; };
+    for (const g of segs){ if (g.sm >= groupEnd && group.length){ flush(); groupEnd = -1; } group.push(g); groupEnd = Math.max(groupEnd, g.em); }
+    if (group.length) flush();
+    h += `<div class="wk-col ${k===today?"today":""}" data-action="slot" data-d="${k}">`;
+    for (const g of out){
+      const top = g.sm/60*HOUR_H, ht = Math.max(20, (g.em-g.sm)/60*HOUR_H - 2);
+      const w = 100/g.n;
+      h += `<button class="wk-ev" style="top:${top}px;height:${ht}px;left:calc(${g.col*w}% + 1px);width:calc(${w}% - 3px);background:${pcolor(g.e.who)}" ${evAttrs(g.e)}>
+        <b>${esc(g.e.t)}</b>${ht > 30 ? `<span>${g.e.s.slice(0,10)<k?"…":g.e.s.slice(11,16)}–${(g.e.e||g.e.s).slice(0,10)>k?"…":(g.e.e||g.e.s).slice(11,16)}</span>` : ""}</button>`;
+    }
+    if (k === today) h += `<div class="wk-now" style="top:${nowMin/60*HOUR_H}px"></div>`;
+    h += `</div>`;
+  }
+  h += `</div></div></div>${legendHtml()}<p class="hint">Tipp: In eine freie Stelle tippen legt dort einen Termin an. Auf einen Termin tippen zeigt die Details.</p>`;
+  return h;
+}
+let EVMAP = {};
+function evAttrs(e){ const k = "ev" + Object.keys(EVMAP).length; EVMAP[k] = e; return `data-action="evOpen" data-ev="${k}"`; }
+function eventInfo(e){
+  if (e.id) return eventDialog(e.id);
+  const when = e.ad ? (e.s===e.e||!e.e ? fmtDate(e.s) + " · ganztägig" : `${fmtDate(e.s)} – ${fmtDate(e.e)} · ganztägig`)
+    : `${fmtDate(e.s)} · ${e.s.slice(11,16)}–${(e.e||e.s).slice(0,10)!==e.s.slice(0,10) ? fmtDate(e.e)+" " : ""}${(e.e||e.s).slice(11,16)}`;
+  dialog(`<h3 style="display:flex;gap:10px;align-items:center"><span class="who" style="background:${pcolor(e.who)}">${esc(pname(e.who)[0]||"?")}</span>${esc(e.t)}</h3>
+    <p style="margin:0 0 6px">🕒 ${esc(when)}</p>${e.loc?`<p style="margin:0 0 6px">📍 ${esc(e.loc)}</p>`:""}
+    <p style="margin:0;color:var(--muted);font-size:13.5px">${esc(pname(e.who))} · aus ${esc(e.src)} – ändern kannst du den Termin dort.</p>
+    <div class="actions"><button class="btn" value="ok">Schließen</button></div>`, () => {}, { noFocus:true });
+}
+
+function viewMonthCal(){
   const ref = UI.calMonth ? parseYmd(UI.calMonth) : new Date(); ref.setDate(1);
   const list = allEvents(); const today = ymd(new Date());
   const first = new Date(ref); first.setDate(1 - ((ref.getDay()+6)%7));
-  let h = `<div class="cal-head"><h3>${MONTHS[ref.getMonth()]} ${ref.getFullYear()}</h3>
-    <button class="btn sec sm" data-action="calNav" data-n="-1">‹</button>
-    <button class="btn sec sm" data-action="calToday">Heute</button>
-    <button class="btn sec sm" data-action="calNav" data-n="1">›</button>
-    <button class="btn sm" data-action="addEvent" title="Neuer Termin">＋</button></div>
+  let h = calHeader(`${MONTHS[ref.getMonth()]} ${ref.getFullYear()}`) + `
     <div class="card"><div class="month">${WD.map(w=>`<div class="wd">${w}</div>`).join("")}`;
   for (let i=0;i<42;i++){
     const d = new Date(first); d.setDate(first.getDate()+i); const k = ymd(d);
@@ -798,8 +901,7 @@ function viewKalender(){
     h += `<button class="day ${d.getMonth()!==ref.getMonth()?"out":""} ${k===today?"today":""} ${k===UI.calSel?"sel":""}" data-action="calSel" data-d="${k}">${d.getDate()}
       <span class="dots">${whos.map(w=>`<i style="background:${pcolor(w)}"></i>`).join("")}</span></button>`;
   }
-  h += `</div></div>
-    <div class="legend"><span><i style="background:${pcolor("a")}"></i>${esc(pname("a"))}</span><span><i style="background:${pcolor("b")}"></i>${esc(pname("b"))}</span><span><i style="background:${pcolor("both")}"></i>Gemeinsam</span></div>`;
+  h += `</div></div>${legendHtml()}`;
   // selected day + next 14 days agenda
   const start = parseYmd(UI.calSel);
   let agenda = "";
@@ -811,7 +913,7 @@ function viewKalender(){
     if (!evs.length) agenda += `<div class="empty">Keine Termine.</div>`;
     for (const e of evs){
       const time = e.ad ? "ganztägig" : (e.s.slice(0,10)===k ? e.s.slice(11,16) : "…") + (e.e && e.e!==e.s && e.e.slice(0,10)===k ? "–"+e.e.slice(11,16) : "");
-      agenda += `<div class="ev" ${e.id?`data-action="editEvent" data-id="${e.id}" style="cursor:pointer"`:""}>
+      agenda += `<div class="ev" ${evAttrs(e)} style="cursor:pointer">
         <span class="bar" style="background:${pcolor(e.who)}"></span><span class="time">${time}</span>
         <div class="main"><div class="title">${esc(e.t)}</div><div class="sub">${esc(pname(e.who))} · ${esc(e.src)}${e.loc?" · "+esc(e.loc):""}</div></div></div>`;
     }
@@ -1024,9 +1126,12 @@ function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===UI.tab));
   const v = $("#view");
   const focusName = document.activeElement?.name, focusForm = document.activeElement?.form?.dataset.form;
+  EVMAP = {};
   v.innerHTML = ({ routinen:viewRoutinen, einkauf:viewEinkauf, kalender:viewKalender, todos:viewTodos, rezepte:viewRezepte }[UI.tab] || viewRoutinen)();
   if (focusForm && focusName){ const el = v.querySelector(`form[data-form="${focusForm}"] [name="${focusName}"]`); if (el) el.focus(); }
   updateBadges();
+  const ws = $("#wkScroll");
+  if (ws){ ws.scrollTop = UI.wkScroll ?? 7*HOUR_H - 10; ws.onscroll = () => { UI.wkScroll = ws.scrollTop; }; }
 }
 
 /* ---------- dialogs ---------- */
@@ -1083,8 +1188,8 @@ function todoDialog(id){
   (val, f) => { if (val==="delete") return delItem(id);
     setItem(id, { text:f.text.trim(), due:f.due||"", prio:!!f.prio, owner:f.owner||null, note:f.note.trim() }); });
 }
-function eventDialog(id){
-  const e = id ? S.items[id] : { title:"", date:UI.calSel, time:"", timeEnd:"", dateEnd:"", who:"both", note:"" };
+function eventDialog(id, pre){
+  const e = id ? S.items[id] : Object.assign({ title:"", date:UI.calSel, time:"", timeEnd:"", dateEnd:"", who:"both", note:"" }, pre||{});
   dialog(`<h3>${id?"Termin bearbeiten":"Neuer gemeinsamer Termin"}</h3>
     <div class="field"><label>Titel</label><input type="text" name="title" value="${esc(e.title)}" required></div>
     <div class="two"><div class="field"><label>Datum</label><input type="date" name="date" value="${esc(e.date)}" required></div>
@@ -1229,7 +1334,17 @@ document.addEventListener("click", e => {
     case "todoEdit": todoDialog(id); break;
     case "todoShowDone": UI.showDoneTodos = !UI.showDoneTodos; saveUI(); render(); break;
     case "todoClear": for (const x of items("todo").filter(x=>x.done)) S.items[x.id] = { ...S.items[x.id], del:true, u:now() }; commit(); break;
-    case "calNav": { const r = UI.calMonth ? parseYmd(UI.calMonth) : new Date(); r.setDate(1); r.setMonth(r.getMonth() + +el.dataset.n); UI.calMonth = ymd(r); saveUI(); render(); break; }
+    case "calNav": {
+      if (UI.calView === "month"){ const r = UI.calMonth ? parseYmd(UI.calMonth) : new Date(); r.setDate(1); r.setMonth(r.getMonth() + +el.dataset.n); UI.calMonth = ymd(r); }
+      else { const d = parseYmd(UI.calSel || ymd(new Date())); d.setDate(d.getDate() + calDays() * +el.dataset.n); UI.calSel = ymd(d); UI.calMonth = ymd(d); }
+      saveUI(); render(); break; }
+    case "calView": UI.calView = el.dataset.v; if (UI.calView==="month") UI.calMonth = UI.calSel; saveUI(); render(); break;
+    case "calDay": UI.calSel = el.dataset.d; UI.calView = "3day"; saveUI(); render(); break;
+    case "evOpen": { e.stopPropagation(); const ev = EVMAP[el.dataset.ev]; if (ev) eventInfo(ev); break; }
+    case "slot": {
+      const r = el.getBoundingClientRect(); const min = Math.max(0, Math.floor((e.clientY - r.top) / HOUR_H * 2) * 30);
+      const t = `${pad(Math.min(23, Math.floor(min/60)))}:${pad(min%60)}`, t2 = `${pad(Math.min(23, Math.floor(min/60)+1))}:${pad(min%60)}`;
+      eventDialog(null, { date:el.dataset.d, time:t, timeEnd:t2 }); break; }
     case "calToday": UI.calMonth = null; UI.calSel = ymd(new Date()); saveUI(); render(); break;
     case "calSel": UI.calSel = el.dataset.d; saveUI(); render(); break;
     case "addEvent": eventDialog(null); break;
