@@ -338,7 +338,9 @@ async function login(){
 }
 async function tokenRequest(params){
   const body = new URLSearchParams(Object.assign({ client_id:CFG.clientId, scope:SCOPES }, params));
-  const r = await fetch(`${authBase()}/token`, { method:"POST", headers:{ "Content-Type":"application/x-www-form-urlencoded" }, body });
+  let r;
+  try { r = await fetch(`${authBase()}/token`, { method:"POST", headers:{ "Content-Type":"application/x-www-form-urlencoded" }, body }); }
+  catch { throw new Error("Microsoft hat die Verbindung blockiert. Meist steht die Adresse in Azure unter „Web“ statt unter „Single-Page-Anwendung“ (siehe Anleitung Schritt 2)."); }
   const j = await r.json();
   if (!r.ok) throw new Error(j.error_description || j.error || "Token-Fehler");
   const tok = { access:j.access_token, refresh:j.refresh_token, exp: now() + (j.expires_in-60)*1000 };
@@ -560,7 +562,10 @@ async function fetchCalendar(url){
   const target = CFG.proxy.includes("{url}") ? CFG.proxy.replace("{url}", encodeURIComponent(url)) : CFG.proxy + encodeURIComponent(url);
   const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 20000);
   try {
-    const r = await fetch(target, { signal:ctl.signal, cache:"no-store" });
+    let r;
+    try { r = await fetch(target, { signal:ctl.signal, cache:"no-store" }); }
+    catch(e){ if (e.name === "AbortError") throw e;
+      throw new Error("Abruf-Dienst nicht erreichbar. Prüfe die Adresse unter ⚙︎ → Abruf-Dienst und im Cloudflare-Code die Zeile „Access-Control-Allow-Origin“ (muss genau https://DEIN-NAME.github.io sein, ohne Schrägstrich am Ende)."); }
     const txt = await r.text();
     if (!r.ok || !txt.includes("BEGIN:VCALENDAR")) throw new Error(r.ok ? "Unter diesem Link liegt kein Kalender." : `Kalender nicht erreichbar (HTTP ${r.status}).`);
     return txt;

@@ -57,19 +57,25 @@ Tippe unter **Rezepte → 🔗 Link** und füge den Link zu einem Rezept ein. Di
 3. Trage in der App unter ⚙︎ → **Abruf-Dienst** Folgendes ein: `https://rezepte.DEIN-NAME.workers.dev/?url={url}`
 
 ```js
+const ERLAUBT = "https://DEIN-NAME.github.io";   // ohne Schrägstrich am Ende!
+
 export default {
   async fetch(request) {
-    const target = new URL(request.url).searchParams.get("url");
-    if (!target || !/^https?:\/\//.test(target)) return new Response("url fehlt", { status: 400 });
-    const res = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0 (Rezept-Import)", "Accept-Language": "de-DE,de" } });
-    return new Response(await res.text(), {
-      status: res.status,
-      headers: { "Content-Type": "text/html; charset=utf-8", "Access-Control-Allow-Origin": "https://DEIN-NAME.github.io" }
-    });
+    const cors = { "Access-Control-Allow-Origin": ERLAUBT, "Content-Type": "text/plain; charset=utf-8" };
+    try {
+      const target = new URL(request.url).searchParams.get("url");
+      if (!target || !/^https?:\/\//.test(target)) return new Response("url fehlt", { status: 400, headers: cors });
+      const res = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0 (Rezept-Import)", "Accept-Language": "de-DE,de" }, redirect: "follow" });
+      return new Response(await res.text(), { status: res.status, headers: cors });
+    } catch (e) {
+      return new Response("Fehler: " + e.message, { status: 502, headers: cors });
+    }
   }
 };
 ```
-Ersetze `DEIN-NAME` im Code durch deinen GitHub-Namen. Dann kann nur eure App den Dienst nutzen.
+Ersetze `DEIN-NAME` in der ersten Zeile durch deinen GitHub-Namen, also genau die Adresse, unter der eure App läuft, aber nur bis `.io`, ohne `/zuhause/`. Dann kann nur eure App den Dienst nutzen.
+
+**Test:** Öffne `https://rezepte.DEIN-NAME.workers.dev/?url=https://www.chefkoch.de` im Browser. Wenn viel Text erscheint, läuft der Dienst.
 
 ## Was die App kann
 - **Routinen:** Hier sind die Routinen aus deinem Kalender schon voreingetragen (täglich bis jährlich). Ihr könnt sie abhaken, für jede Routine das ganze Jahr ansehen und Erledigtes nachtragen. Ihr seht, wer zuständig ist, wer es zuletzt erledigt hat und was überfällig ist.
